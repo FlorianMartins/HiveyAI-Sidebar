@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-11-29";
+export const BENCHMARK_FETCHED_AT = "2026-12-01";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -14,7 +14,7 @@ export const BENCHMARK_SOURCES = {
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
     "matched": 126,
     "total": 162,
-    "newestModelCovered": "2026-11-21"
+    "newestModelCovered": "2026-11-30"
   },
   "vectara": {
     "label": "Vectara Hallucination",
@@ -22,8 +22,8 @@ export const BENCHMARK_SOURCES = {
     "home": "https://github.com/vectara/hallucination-leaderboard",
     "metric": "factual",
     "about": "How often a model invents facts when summarising a document it was given. Lower hallucination is better.",
-    "matched": 60,
-    "total": 117,
+    "matched": 63,
+    "total": 120,
     "newestModelCovered": "2026-10-19"
   }
 };
@@ -381,7 +381,7 @@ export const BENCHMARK_WEB = {
       "as": "GPT-6 Luna (Max)"
     }
   },
-  "stepfun/step-5-preview": {
+  "stepfun/step-5": {
     "webdev": {
       "elo": 1570,
       "votes": 8315,
@@ -1071,6 +1071,14 @@ export const BENCHMARK_WEB = {
       "as": "zai-org/GLM-4.7-flash"
     }
   },
+  "mistralai/mistral-small-2603": {
+    "vectara": {
+      "hallucination": 9.5,
+      "factual": 90.5,
+      "answerRate": 85.8,
+      "as": "mistralai/mistral-small-2603"
+    }
+  },
   "nvidia/nemotron-3-nano-30b-a3b": {
     "vectara": {
       "hallucination": 9.6,
@@ -1085,6 +1093,14 @@ export const BENCHMARK_WEB = {
       "factual": 90.4,
       "answerRate": 93.8,
       "as": "openai/gpt-4o-2024-08-06"
+    }
+  },
+  "qwen/qwen3.6-27b": {
+    "vectara": {
+      "hallucination": 9.9,
+      "factual": 90.1,
+      "answerRate": 99.8,
+      "as": "qwen/qwen3.6-27b"
     }
   },
   "openai/gpt-5-nano": {
@@ -1109,6 +1125,14 @@ export const BENCHMARK_WEB = {
       "factual": 87.1,
       "answerRate": 99.9,
       "as": "openai/gpt-5-mini-2025-08-07"
+    }
+  },
+  "qwen/qwen3.8-flash": {
+    "vectara": {
+      "hallucination": 13.3,
+      "factual": 86.7,
+      "answerRate": 99.9,
+      "as": "qwen/qwen3.8-flash"
     }
   },
   "openai/gpt-oss-120b": {
@@ -1463,6 +1487,7 @@ export const BENCHMARK_UNMATCHED = [
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
   "inclusionai/lingsante-3.1-air-vl",
+  "inclusionai/ling-3.2-air",
   "upstage/solar-mini-4-5",
   "upstage/solar-pro-4-contributor",
   "xiaomi/mimo-v2.6-flash-mopd",
@@ -1481,7 +1506,6 @@ export const BENCHMARK_UNCOVERED = [
   "baidu/ernie-5.5-flash-preview:free",
   "baidu/ernie-light-dt-1.0-intl",
   "google/gemini-4-carbon:batch",
-  "nex-agi/nex-n2.6",
   "anthropic/claude-fable-5.2:batch",
   "liquid/lfm-3-1.7b",
   "liquid/lfm-3-1.7b:free",
