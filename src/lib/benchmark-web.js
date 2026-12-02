@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-01";
+export const BENCHMARK_FETCHED_AT = "2026-12-02";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -22,7 +22,7 @@ export const BENCHMARK_SOURCES = {
     "home": "https://github.com/vectara/hallucination-leaderboard",
     "metric": "factual",
     "about": "How often a model invents facts when summarising a document it was given. Lower hallucination is better.",
-    "matched": 63,
+    "matched": 62,
     "total": 120,
     "newestModelCovered": "2026-10-19"
   }
@@ -938,7 +938,7 @@ export const BENCHMARK_WEB = {
       "as": "GPT-5.1-Codex-Mini"
     }
   },
-  "google/gemini-2.5-pro": {
+  "google/gemini-2.5-pro-preview": {
     "webdev": {
       "elo": 1226,
       "votes": 2705,
@@ -1045,14 +1045,6 @@ export const BENCHMARK_WEB = {
       "factual": 92.6,
       "answerRate": 98.8,
       "as": "google/gemma-3-27b-it"
-    }
-  },
-  "google/gemini-2.5-flash": {
-    "vectara": {
-      "hallucination": 7.8,
-      "factual": 92.2,
-      "answerRate": 99,
-      "as": "google/gemini-2.5-flash"
     }
   },
   "openai/gpt-5.4-pro": {
@@ -1381,6 +1373,10 @@ export const BENCHMARK_UNMATCHED = [
   },
   {
     "source": "vectara",
+    "model": "google/gemini-2.5-flash"
+  },
+  {
+    "source": "vectara",
     "model": "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"
   },
   {
@@ -1478,14 +1474,13 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "mistralai/mistral-3-large-2512"
-  },
-  {
-    "source": "vectara",
-    "model": "ai21labs/jamba-mini-1.7-2025-07"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
+  "z-ai/glm-5.4",
+  "amazon/ergo-1.0",
+  "scaledown/toolcall:free",
   "inclusionai/lingsante-3.1-air-vl",
   "inclusionai/ling-3.2-air",
   "upstage/solar-mini-4-5",
@@ -1501,7 +1496,6 @@ export const BENCHMARK_UNCOVERED = [
   "openai/gpt-6.2-sol-pro:batch",
   "openai/gpt-6.2-sol:batch",
   "tencent/hy4-flash",
-  "inclusionai/ling-3.2-flash",
   "google/gemini-4-hydrogen:batch",
   "baidu/ernie-5.5-flash-preview:free",
   "baidu/ernie-light-dt-1.0-intl",
@@ -1518,12 +1512,10 @@ export const BENCHMARK_UNCOVERED = [
   "motif-technologies/motif-3",
   "z-ai/glm-5.3-flashx-legal",
   "particle-ai/particle-1",
-  "particle-ai/particle-1:free",
   "openai/gpt-6.1-terra-pro",
   "openai/gpt-6.1-terra-pro:batch",
   "openai/gpt-6.1-terra:batch",
   "moonshotai/kimi-k3.1-pro:batch",
   "recursive/flint-v1.0:free",
-  "deepseek/deepseek-v4.1-flash-1017",
-  "deepseek/deepseek-v4.1-flash-1017:batch"
+  "deepseek/deepseek-v4.1-flash-1017"
 ];
