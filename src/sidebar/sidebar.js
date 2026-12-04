@@ -2680,8 +2680,12 @@ async function agentOnActiveTab(conv = getSession("agent").convId) {
     setAgentTab(active.id);
     await rememberAgentTab(conv, active.id);
     // The page read before this was the agent's former tab: the one handed to the model must be this one.
+    // Never waited for beyond two seconds: reading a page can wait on the site's access, which comes
+    // with the turn. Without a fresh read, the former page goes, and the model reads this one itself.
     clearTimeout(refreshTimer);
-    await refreshCurrentPage();
+    const stale = currentPage && String(currentPage.url || "").split("#")[0] !== String(active.url || "").split("#")[0];
+    const fresh = await Promise.race([refreshCurrentPage().then(() => true), new Promise((done) => setTimeout(() => done(false), 2000))]);
+    if (!fresh && stale) currentPage = null;
     return true;
   } catch (_) { return false; }
 }
