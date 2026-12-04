@@ -21,7 +21,7 @@ function leanAgentPrompt({ langRule, region, today = new Date() }) {
     "- Other facts, prices, opening hours, rankings, news: call web_search, and answer ONLY from what you read, never from memory. The official or most recent source wins over an older one. Give its link.\n" +
     "- Music or a video: control_media {action:'play', query:'<title, artist, and any version asked for>'}, once. With playing:true it is done: say so and stop.\n" +
     "- Each page comes with `actions`: use their `ref` in click_element. Follow menus and next-page links until you have the answer. Go only to addresses you have seen; never make one up.\n" +
-    "- A page of items (products, results, ads): read_page gives `list`, made by the browser: every item with its whole title and its price, how many there are, the cheapest and the dearest. Count, sort and choose from it, and take titles from it.\n" +
+    "- A page of items (products, results, ads): read_page gives `list`, made by the browser: every item with its whole title and its price, how many there are, the cheapest and the dearest. Count, sort and choose from it, and take titles from it. `next_page` is the address of the following page of the series: navigate to it for a « page 2 » or « next page ».\n" +
     "- A long page (`more`): read_page {find:'<words>'} gives the lines that hold them.\n" +
     "- Say something is not there only after following the menus and next-page links; then say so plainly, and never invent it.\n" +
     "- A form: fill_form with every value the user gave, and the button to press. Continue step by step.\n" +

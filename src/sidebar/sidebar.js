@@ -2693,7 +2693,8 @@ async function pageForThisTurn(history) {
       : page.repeated
         ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind. First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
-    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}\n`;
+    const following = page.next_page ? `\n[This is one page of a series. The following page is ${page.next_page} : navigate to it for « page 2 », « la page suivante », « la suite ».]\n` : "";
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}${following}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
     history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));

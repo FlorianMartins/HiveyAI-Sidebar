@@ -267,6 +267,18 @@ function setHTML(el, html) {
       note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
   }
 
+  // « Page 2 », « la suite »: the small model looked for the link, clicked another, or made an address up
+  // and concluded the site had one page. The page says where its series goes on; the browser reads it.
+  const NEXT_WORDS = /^(next|next page|suivant|suivante|page suivante|suite|weiter|nachste seite|siguiente|pagina siguiente|older|plus anciens)\b/;
+  function pagingOf() {
+    const link = (el) => (el && el.href && !/^javascript:/i.test(el.getAttribute("href") || "") && el.href.split("#")[0] !== location.href.split("#")[0] ? el.href : "");
+    const said = (el) => plain((el.innerText || "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.getAttribute("title") || "")).trim();
+    const next = link(document.querySelector("a[rel~=next], link[rel~=next]")) ||
+      link(document.querySelector("li.next a, a.next, .pagination-next a, [class*=pagination] a[class*=next], [class*=pager] [class*=next] a")) ||
+      link([...document.querySelectorAll("a[href]")].filter(isVisible).find((a) => { const s = said(a); return (s.length <= 30 && NEXT_WORDS.test(s)) || /^[›»→>]{1,2}$/.test((a.innerText || "").trim()); }));
+    return next ? { next_page: next } : {};
+  }
+
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
   // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
   // its own `article`, the agent read one product and said the page had no other.
@@ -285,15 +297,21 @@ function setHTML(el, html) {
     if (find) return { title: document.title, url: location.href, ...linesHolding(full, find) };
     const start = Math.max(0, Number(from) || 0);
     const end = start + PAGE_PART;
+    // What the browser worked out comes first: a result is cut to its share of the model's window, and
+    // on a page of twenty products the sixty links came before the list, which was the part cut off.
+    const listed = actions ? listOf() : {};
+    const inList = new Set(listed.list ? listed.list.items.map((it) => it.href).filter(Boolean) : []);
     return {
       title: document.title,
       url: location.href,
+      ...(actions ? pagingOf() : {}),
+      ...listed,
+      ...(actions ? repeatedOf() : {}),
       description: metaDescription(),
       text: full.slice(start, end),
       ...(end < full.length ? { more: `The page goes on: ${full.length - end} more characters. Call again with from=${end} to read them, and do not conclude that something is absent before you have.` } : {}),
-      ...(actions ? { actions: findElements("").elements } : {}),
-      ...(actions ? listOf() : {}),
-      ...(actions ? repeatedOf() : {}),
+      // The list already gives its items' links: here, the rest of what can be acted on.
+      ...(actions ? { actions: findElements("").elements.filter((e) => !e.href || !inList.has(e.href)) } : {}),
     };
   }
 
@@ -475,7 +493,7 @@ function setHTML(el, html) {
       if (reason) return { confirm: true, action: reason, label: labelOf(el) };
     }
     // Clicking a list opens nothing a script can click in: say how to choose.
-    if (el.tagName === "SELECT") return { error: `This is a list to choose in, not a button. Choose with fill_input: its ref, and as value one of: ${optionsOf(el).join(", ")}` };
+    if (el.tagName === "SELECT") return { error: `This is a list to choose in, not a button. Choose with fill_form: {"fields": {${JSON.stringify(labelOf(el) || "list")}: "<one of: ${optionsOf(el).join(", ")}>"}}` };
     el.scrollIntoView({ block: "center" });
     showGhost(el);
     el.click();
