@@ -24,7 +24,7 @@ Version de développement, toujours à jour :
 - **Hivey Browser : il attend la fin d'un chargement** avant de lire la page, et quand il invente une adresse qui
   n'existe pas, il revient à la page d'où il venait avec les liens qui correspondent.
 - **Mesuré sur de vrais sites, 3 passes** : sur les 21 premières questions, le modèle local de 4 Go passe de 12-16
-  à 20-21 bonnes réponses et celui de 12 Go de 16-18 à 21. Sur le test élargi à 41 questions, ils font 38-39 et 39-41.
+  à 20-21 bonnes réponses et celui de 12 Go de 16-18 à 20-21. Sur le test élargi à 41 questions, ils font 38-39 et 39-41.
   Le banc de référence ne baisse pas.
 
 - **Les listes sont lues en entier** : sur une page où chaque produit, annonce ou article est dans son propre bloc,
