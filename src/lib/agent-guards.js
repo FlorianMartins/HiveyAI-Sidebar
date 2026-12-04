@@ -243,7 +243,10 @@ export function mountAgentGuards(ctx, { provider, system = "", contextWindow = 0
   const state = { repeatNudges: 0, stoppedRepeating: false, runawayNotes: 0, continuations: 0, liveCompacts: 0, shrinks: 0 };
   // On a small window the room for the answer is a quarter of it: 8 192 tokens kept back on an 8 192-token
   // server would leave no limit at all, and the server would be the first to say it no longer fits.
-  const room = contextWindow > 0 && contextWindow < ANSWER_ROOM_TOKENS * 2 ? Math.floor(contextWindow * 0.25) : ANSWER_ROOM_TOKENS;
+  // (« Below twice the room » left out the window of exactly 16 384, the local 4B's: half of it was kept
+  // back, 6 500 tokens were left for the prompt, the page and every result, and a list read one step
+  // earlier was already cut to its first lines.)
+  const room = contextWindow > 0 ? Math.min(ANSWER_ROOM_TOKENS, Math.floor(contextWindow * 0.25)) : ANSWER_ROOM_TOKENS;
   const limit = contextWindow > 0 ? Math.floor(contextWindow * 0.9) - room : 0;
   let tokenRatio = 1;
   const said = new Set();

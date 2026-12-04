@@ -230,13 +230,15 @@ function setHTML(el, html) {
     }).filter((r) => r.title);
     if (rows.length < 4) return {};
     const withPrice = rows.filter((r) => typeof r.amount === "number");
-    const list = { count: best.items.length, items: rows.map(({ amount, ...rest }) => rest) };
+    // What was counted and sorted first, the items after: a result shortened later keeps its head.
+    const list = { count: best.items.length };
     if (withPrice.length >= 2) {
       const sorted = [...withPrice].sort((x, y) => x.amount - y.amount);
       list.cheapest = { title: sorted[0].title, price: sorted[0].price };
       list.dearest = { title: sorted[sorted.length - 1].title, price: sorted[sorted.length - 1].price };
     }
     list.note = "Counted and sorted by the browser from the page's own blocks: titles are whole, even where the page cuts them. Another page of the same list has its own.";
+    list.items = rows.map(({ amount, ...rest }) => rest);
     return { list };
   }
 
@@ -276,6 +278,18 @@ function setHTML(el, html) {
     const next = link(document.querySelector("a[rel~=next], link[rel~=next]")) ||
       link(document.querySelector("li.next a, a.next, .pagination-next a, [class*=pagination] a[class*=next], [class*=pager] [class*=next] a")) ||
       link([...document.querySelectorAll("a[href]")].filter(isVisible).find((a) => { const s = said(a); return (s.length <= 30 && NEXT_WORDS.test(s)) || /^[›»→>]{1,2}$/.test((a.innerText || "").trim()); }));
+    // Seen on a real site: on its first page, « next » led to ?page_num=1, the same page again. A numbered
+    // link then says it better: the one after the page marked as current, or « 2 ».
+    if (next && /(?:[?&/](?:page|page_num|pagenum|pg|p)[=/-])1(?:\b|$)/i.test(next)) {
+      const holder = [...document.querySelectorAll("a[href]")].find((a) => a.href === next);
+      const box = holder && holder.closest("ul, ol, nav, [class*=pagination], [class*=pager]");
+      if (box) {
+        const current = box.querySelector("[aria-current], .active, .current, .selected");
+        const n = (current && parseInt(current.innerText, 10)) || 1;
+        const numbered = [...box.querySelectorAll("a[href]")].find((a) => (a.innerText || "").trim() === String(n + 1));
+        if (link(numbered)) return { next_page: numbered.href };
+      }
+    }
     return next ? { next_page: next } : {};
   }
 
@@ -538,7 +552,9 @@ function setHTML(el, html) {
     for (const [label, value] of Object.entries(fields || {})) {
       // A list the page names nowhere is told by what it offers: the one list holding that option.
       const offering = nodes.filter((n) => n.tagName === "SELECT" && byOption(n, String(value)));
-      const el = byLabel(nodes, label) || (offering.length === 1 ? offering[0] : null);
+      // And a page with one field to type in needs no name for it (a bare <input type=number>).
+      const typed = nodes.filter((n) => n.tagName !== "SELECT" && !/^(checkbox|radio|file|range|color)$/i.test(n.getAttribute("type") || ""));
+      const el = byLabel(nodes, label) || (offering.length === 1 ? offering[0] : null) || (Object.keys(fields).length === 1 && typed.length === 1 ? typed[0] : null);
       if (!el) { missing.push(label); continue; }
       if (guard && guard.blockPayments && looksLikeCardField(el)) { refused.push(label); continue; }
       showGhost(el);

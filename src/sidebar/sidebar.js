@@ -2693,7 +2693,11 @@ async function pageForThisTurn(history) {
       : page.repeated
         ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind. First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
-    const following = page.next_page ? `\n[This is one page of a series. The following page is ${page.next_page} : navigate to it for « page 2 », « la page suivante », « la suite ».]\n` : "";
+    // Only when the request is about going on: told on every list, the small model took « cette page »
+    // for the whole series and went leafing through it.
+    const asked = [...(history || [])].reverse().find((m) => m && m.role === "user");
+    const wantsOn = /suivant|prochain|next|suite|avance|plus loin|further|pages? \d|page deux|page two/i.test(asked ? (typeof asked.content === "string" ? asked.content : JSON.stringify(asked.content || "")) : "");
+    const following = page.next_page && wantsOn ? `\n[This is one page of a series. The following page is ${page.next_page} : navigate to it for « page 2 », « la page suivante », « la suite ».]\n` : "";
     const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}${following}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
