@@ -167,6 +167,28 @@ export function resolveRoute(choice, text) {
 }
 
 /** For what the rule above leaves to the chat: is it a question, or might it be an order? A question costs nothing more. */
+// « sur ce site », « cette page », « ici », « mes onglets »: the request is about what is open. On real
+// sites the assistant answered such questions from a web search (« le prix de ce livre sur ce site ? » →
+// a page of another shop), and acted in a tab of its own instead of the one being looked at.
+const THIS_PAGE = new RegExp(
+  "\\b(" + [
+    "cette page", "la page (ouverte|actuelle|courante|en cours)", "sur la page", "d'apres (cette|la) page",
+    "ce site", "sur le site", "du site", "ce formulaire", "le formulaire", "cet article", "ce tableau", "cette liste",
+    "ce comparatif", "ce journal", "ce catalogue", "cette vente", "ce panier", "cet onglet", "mes onglets", "les onglets( ouverts)?",
+    "ici", "ci-dessus", "ci-dessous", "page suivante", "page precedente",
+    "this (page|site|website|form|article|table|list|tab)", "the (current|open) (page|tab)", "my (open )?tabs", "the open tabs",
+    "on here", "in here", "next page", "the page",
+    "dieser? (seite|website|formular)", "meinen tabs", "esta (pagina|web)", "este (sitio|formulario)", "mis pestanas",
+  ].join("|") + ")\\b",
+);
+const plainText = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'");
+
+/** Does the request point at the page, the site or the tabs that are open? */
+export function aboutThisPage(text) {
+  const t = plainText(text);
+  return t.length <= 600 && THIS_PAGE.test(t);
+}
+
 export function worthAsking(text) {
   const t = normalize(text);
   if (!t || t.length > 300 || /\?\s*$/.test(String(text).trim())) return false;

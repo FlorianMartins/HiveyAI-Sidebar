@@ -48,7 +48,7 @@ import { setHTML } from "../lib/dom.js";
 import { initMcp } from "../lib/mcp-ui.js";
 import { startIconizer, stripEmoji } from "../lib/icons.js";
 import { applyEmbedClass, bindWorkspaceHash, EMBED_TOOLS, isBlankTabUrl } from "../lib/embed.js";
-import { resolveRoute, mediaQuery, worthAsking, ROUTE_SYSTEM, parseRoute } from "../lib/assistant-route.js";
+import { resolveRoute, mediaQuery, worthAsking, aboutThisPage, ROUTE_SYSTEM, parseRoute } from "../lib/assistant-route.js";
 import { createEngineGate, progressPercent, modelSizeGb } from "../lib/hivey-engine.js";
 import { standaloneQuery, researchWeb, webContextBlock, WEB_GROUNDED_RULE, ANSWER_SHAPE_RULE, webMissRule, cleanAnswer, attributeAnswer, stripCitations, splitCitations, passageBudget } from "../lib/web-search.js";
 
@@ -2671,6 +2671,16 @@ async function storedAgentTab(conv) {
     for (const [k, v] of Object.entries(all)) if (!agentTabByConv.has(k)) agentTabByConv.set(k, v);
   } catch (_) {}
   return agentTabByConv.get(conv);
+}
+/** The tab the user is looking at becomes the agent's, when it is a web page. */
+async function agentOnActiveTab(conv = getSession("agent").convId) {
+  try {
+    const [active] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!active || active.id == null || !/^https?:/.test(active.url || "") || isWebChatUrl(active.url)) return false;
+    setAgentTab(active.id);
+    await rememberAgentTab(conv, active.id);
+    return true;
+  } catch (_) { return false; }
 }
 async function ensureAgentTab(conv = getSession("agent").convId) {
   if (settings.hiveyAi) await waitForSites();
@@ -7331,7 +7341,7 @@ async function decideWeb(text, sel, before) {
   if (before && before.searched) return { search: true, by: "rule" };
   // The local model: a small model's memory is no reason to skip a search, and a yes/no request would
   // cost the user's machine more than the search does.
-  if (sel.providerId === HIVEY_LOCAL) return { search: !isSmallTalk(text), by: "local" };
+  if (sel.providerId === HIVEY_LOCAL) return { search: !isSmallTalk(text) && !aboutThisPage(typeof text === "string" ? text : ""), by: "local" };
   // OpenRouter and Anthropic: the answering model has a search it calls itself when it does not know.
   if (sel.providerId === "openrouter" || sel.providerId === "anthropic") return { search: false, by: "model-tool" };
   try {
@@ -9841,7 +9851,11 @@ async function onChatSend() {
   closePalette();
   // Hivey Browser's Assistant is the Chat that can act: this turn goes to the agent when it asks for
   // an action on the browser, or when the switch in the composer says so. Same conversation either way.
-  let asAgent = IS_EMBED && mode === "chat" && !!text && (assistantForceAgent || resolveRoute("auto", text) === "agent");
+  // About what is open (« sur ce site », « cette page », « mes onglets »): the agent's turn, in the tab the
+  // user is on. A web search answered such questions from other sites, and the agent's own tab was elsewhere.
+  const onPage = IS_EMBED && mode === "chat" && !!text && !!settings.hiveyAi && aboutThisPage(text);
+  if (onPage) await agentOnActiveTab();
+  let asAgent = IS_EMBED && mode === "chat" && !!text && (assistantForceAgent || onPage || resolveRoute("auto", text) === "agent");
   // The rule knows the plain orders. For the rest, a model that answers at once (on the graphics card) decides.
   if (IS_EMBED && mode === "chat" && !asAgent && settings.hiveyAi && settings.hiveyAi.gpu && !meta.length && worthAsking(text)) {
     asAgent = await routeByModel(text);

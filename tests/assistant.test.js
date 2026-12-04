@@ -641,3 +641,27 @@ test("an order typed in a hurry is still an order, and music goes straight to th
   assert.equal(mediaQuery("mets la table"), null);
   assert.equal(routeTurn("Quelle est la musique la plus écoutée ?"), "chat");
 });
+
+test("a request about what is open is recognised, in its usual wordings; a general one is not", async () => {
+  const { aboutThisPage } = await import("../src/lib/assistant-route.js");
+  for (const yes of [
+    "Quel est le prix du livre « A Light in the Attic » sur ce site ?",
+    "Qui est l'auteur de la première citation de cette page ?",
+    "D'après cette page, quelle est la capitale de l'Andorre ?",
+    "Est-ce qu'ils vendent de la mozzarella ici ?",
+    "Parmi mes onglets, quelle offre est la moins chère ?",
+    "Remplis ce formulaire avec mon nom",
+    "Va à la page suivante et dis-moi le premier auteur",
+    "What is the price on this page?",
+    "Which plan in my open tabs is cheapest?",
+    "Was kostet es auf dieser Seite?",
+  ]) assert.equal(aboutThisPage(yes), true, yes);
+  for (const no of [
+    "Quelle est la capitale de la France ?",
+    "Fais moi une tier list des meilleurs healers",
+    "Combien coûte le billet plein tarif au Louvre ?",
+    "lance la musique under no flag",
+    "Explique-moi la photosynthèse",
+    "Trouve le site officiel de la mairie",
+  ]) assert.equal(aboutThisPage(no), false, no);
+});
