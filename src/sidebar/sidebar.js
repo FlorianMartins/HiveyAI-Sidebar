@@ -2679,6 +2679,9 @@ async function agentOnActiveTab(conv = getSession("agent").convId) {
     if (!active || active.id == null || !/^https?:/.test(active.url || "") || isWebChatUrl(active.url)) return false;
     setAgentTab(active.id);
     await rememberAgentTab(conv, active.id);
+    // The page read before this was the agent's former tab: the one handed to the model must be this one.
+    clearTimeout(refreshTimer);
+    await refreshCurrentPage();
     return true;
   } catch (_) { return false; }
 }
