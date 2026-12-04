@@ -2683,7 +2683,15 @@ async function pageForThisTurn(history) {
     if (!page || page.error || !String(page.text || "").trim()) return;
     const maxChars = Math.min(settings.maxPageChars || 12000, Math.floor(HIVEY_LOCAL_WINDOW * 0.7));
     const whole = cleanPageText(cleanText(page.text)).text;
-    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n\n`;
+    // The page's priced items, as the browser counted and sorted them: with the text, not only for a model
+    // that thinks of reading the page again (the small one answered from the text, with the site's cut titles).
+    const l = page.list;
+    const listed = l
+      ? `\n[List of this page, counted and sorted by the browser: ${l.count} items.` +
+        (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
+        ` Titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
+      : "";
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
     history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));
