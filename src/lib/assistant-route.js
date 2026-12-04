@@ -183,10 +183,25 @@ const THIS_PAGE = new RegExp(
 );
 const plainText = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’`]/g, "'");
 
-/** Does the request point at the page, the site or the tabs that are open? */
+// Orders carried out IN a page (« connecte-toi », « remplis », « clique », « ajoute au panier »): the page
+// is the one being looked at, said or not. Opening, searching and playing go elsewhere and are not here.
+const IN_PAGE_ORDER = new RegExp(
+  "(^|[.!?;:]\\s*|\\b(et|puis|ensuite|and|then)\\s+|\\b(stp|svp|please|peux[- ]tu|pourrais[- ]tu|can you|could you)\\s+)(" + [
+    "connecte[- ]toi", "connectez[- ]vous", "identifie[- ]toi", "inscris[- ]moi", "inscris[- ]toi",
+    "remplis", "remplissez", "complete", "saisis", "tape", "coche", "decoche", "selectionne", "choisis",
+    "clique", "cliquez", "appuie", "envoie", "soumets", "valide", "ajoute", "retire", "reserve",
+    "fais defiler", "descends", "remonte", "scrolle?",
+    // After « peux-tu », the infinitive.
+    "(te|me|nous) connecter", "m'inscrire", "remplir", "completer", "saisir", "taper", "cocher", "selectionner",
+    "cliquer", "appuyer", "envoyer", "soumettre", "valider", "ajouter", "retirer", "reserver", "faire defiler",
+    "log ?in", "sign ?in", "sign ?up", "fill( in| out)?", "type", "tick", "untick", "click", "press", "submit", "add", "remove", "book", "select", "scroll",
+  ].join("|") + ")\\b",
+);
+
+/** Does the request point at the page, the site or the tabs that are open, or order something done in it? */
 export function aboutThisPage(text) {
   const t = plainText(text);
-  return t.length <= 600 && THIS_PAGE.test(t);
+  return t.length <= 600 && (THIS_PAGE.test(t) || IN_PAGE_ORDER.test(t));
 }
 
 export function worthAsking(text) {

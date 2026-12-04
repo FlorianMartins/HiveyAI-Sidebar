@@ -655,6 +655,11 @@ test("a request about what is open is recognised, in its usual wordings; a gener
     "What is the price on this page?",
     "Which plan in my open tabs is cheapest?",
     "Was kostet es auf dieser Seite?",
+    "Connecte-toi avec l'identifiant tomsmith et le mot de passe SuperSecretPassword! puis dis-moi le message affiché.",
+    "Remplis le nom avec Léa Martin et envoie",
+    "peux-tu cliquer sur Suivant",
+    "Ajoute deux miels au panier",
+    "log in with tomsmith",
   ]) assert.equal(aboutThisPage(yes), true, yes);
   for (const no of [
     "Quelle est la capitale de la France ?",
@@ -663,5 +668,9 @@ test("a request about what is open is recognised, in its usual wordings; a gener
     "lance la musique under no flag",
     "Explique-moi la photosynthèse",
     "Trouve le site officiel de la mairie",
+    "Ouvre YouTube",
+    "Cherche des vols pour le Portugal",
+    "mets du jazz",
+    "Quel type de batterie choisir pour un vélo ?",
   ]) assert.equal(aboutThisPage(no), false, no);
 });

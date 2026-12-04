@@ -2673,6 +2673,23 @@ async function storedAgentTab(conv) {
   return agentTabByConv.get(conv);
 }
 let agentTabForNextTurn = null;
+let pageTurnPending = false;
+/** The page of the agent's tab, as a fenced message placed before the user's: read now, not remembered. */
+async function pageForThisTurn(history) {
+  if (!pageTurnPending) return;
+  pageTurnPending = false;
+  try {
+    const page = await executeTool("read_page", {}, { observe: true });
+    if (!page || page.error || !String(page.text || "").trim()) return;
+    const maxChars = Math.min(settings.maxPageChars || 12000, Math.floor(HIVEY_LOCAL_WINDOW * 0.7));
+    const whole = cleanPageText(cleanText(page.text)).text;
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n\n`;
+    const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
+    const at = Math.max(0, history.length - 1); // before the user's own message
+    history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));
+    currentPage = page;
+  } catch (_) { /* without it, the model reads the page with its own tool */ }
+}
 /** The tab the user is looking at becomes the agent's, when it is a web page. */
 async function agentOnActiveTab() {
   try {
@@ -2681,13 +2698,11 @@ async function agentOnActiveTab() {
     // ensureAgentTab files it under the turn's own conversation: that id is not known here yet.
     agentTabForNextTurn = active.id;
     setAgentTab(active.id);
-    // The page read before this was the agent's former tab: the one handed to the model must be this one.
-    // Never waited for beyond two seconds: reading a page can wait on the site's access, which comes
-    // with the turn. Without a fresh read, the former page goes, and the model reads this one itself.
+    // The page read before this may be the agent's former tab: it is not handed to the model. This tab's
+    // page is read when the turn starts, once the site can be reached (see `pageForThisTurn`).
     clearTimeout(refreshTimer);
-    const stale = currentPage && String(currentPage.url || "").split("#")[0] !== String(active.url || "").split("#")[0];
-    const fresh = await Promise.race([refreshCurrentPage().then(() => true), new Promise((done) => setTimeout(() => done(false), 2000))]);
-    if (!fresh && stale) currentPage = null;
+    if (currentPage && String(currentPage.url || "").split("#")[0] !== String(active.url || "").split("#")[0]) currentPage = null;
+    pageTurnPending = true;
     return true;
   } catch (_) { return false; }
 }
@@ -9602,6 +9617,7 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   const agentActs = agentMode || mcpMode || chatWebTool ? makeAgentActions() : null;
   if (agentMode) {
     await ensureAgentTab(boundConvId); // 🔒 dedicate ONE background tab to THIS conversation (created/reused)
+    await pageForThisTurn(boundHistory);
     agentGlowActiveTab();   // glow the page border while the agent works
   }
   try {
