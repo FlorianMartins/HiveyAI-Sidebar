@@ -245,6 +245,11 @@ export function mountAgentGuards(ctx, { provider, system = "", contextWindow = 0
   // server would leave no limit at all, and the server would be the first to say it no longer fits.
   const room = contextWindow > 0 && contextWindow < ANSWER_ROOM_TOKENS * 2 ? Math.floor(contextWindow * 0.25) : ANSWER_ROOM_TOKENS;
   const limit = contextWindow > 0 ? Math.floor(contextWindow * 0.9) - room : 0;
+  // Two thresholds. Older results are shortened from `limit` on, as before: measured, the small model keeps
+  // the thread of a long task better with old pages cut to their head. But summarising the whole turn (which
+  // loses the page just read) waits until the request no longer fits with a quarter of the window left for
+  // the answer: at 16 384 tokens the two were the same 6 500, and two steps on a real site reached it.
+  const hardLimit = contextWindow > 0 ? Math.max(limit, Math.floor(contextWindow * 0.9) - Math.min(ANSWER_ROOM_TOKENS, Math.floor(contextWindow * 0.25))) : 0;
   let tokenRatio = 1;
   const said = new Set();
   const once = (m) => { if (!said.has(m)) { said.add(m); report(m); } };
@@ -258,7 +263,7 @@ export function mountAgentGuards(ctx, { provider, system = "", contextWindow = 0
       if (over > 0) {
         const shrunk = shrinkToolResults(messages, over);
         if (shrunk) { messages = shrunk; state.shrinks++; once("shrunk"); }
-        if (Math.ceil(estimateTokens(messages, system) * tokenRatio) > limit && (await compactLive(messages))) {
+        if (Math.ceil(estimateTokens(messages, system) * tokenRatio) > hardLimit && (await compactLive(messages))) {
           return next({ ...v, messages: ctx.deriveMessages(ctx.get("llm").project) });
         }
       }
