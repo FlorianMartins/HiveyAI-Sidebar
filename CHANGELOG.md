@@ -10,6 +10,10 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : « sur ce site », « cette page », « mes onglets » parlent bien de ce qui est ouvert** : l'assistant
+  lit la page et agit dans l'onglet que vous regardez, au lieu de chercher la réponse sur le web ou de travailler dans
+  un autre onglet. Mesuré sur de vrais sites : 0 bonne réponse sur 7 avant cette correction.
+
 - **Hivey Browser : le navigateur fait le travail à la place du modèle** : une page arrive avec ses liens et ses boutons,
   une action avec la page qu'elle ouvre, un formulaire se remplit en un seul appel, et la recherche web donne ses sources
   directement. L'agent du grand modèle (Qwen3.8 27B) va environ 5 fois plus vite sur nos tâches d'essai, et le petit

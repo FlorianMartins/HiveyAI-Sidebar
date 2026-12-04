@@ -48,7 +48,7 @@ import { setHTML } from "../lib/dom.js";
 import { initMcp } from "../lib/mcp-ui.js";
 import { startIconizer, stripEmoji } from "../lib/icons.js";
 import { applyEmbedClass, bindWorkspaceHash, EMBED_TOOLS, isBlankTabUrl } from "../lib/embed.js";
-import { resolveRoute, mediaQuery, worthAsking, ROUTE_SYSTEM, parseRoute } from "../lib/assistant-route.js";
+import { resolveRoute, mediaQuery, worthAsking, aboutThisPage, ROUTE_SYSTEM, parseRoute } from "../lib/assistant-route.js";
 import { createEngineGate, progressPercent, modelSizeGb } from "../lib/hivey-engine.js";
 import { standaloneQuery, researchWeb, webContextBlock, WEB_GROUNDED_RULE, ANSWER_SHAPE_RULE, webMissRule, cleanAnswer, attributeAnswer, stripCitations, splitCitations, passageBudget } from "../lib/web-search.js";
 
@@ -2672,8 +2672,48 @@ async function storedAgentTab(conv) {
   } catch (_) {}
   return agentTabByConv.get(conv);
 }
+let agentTabForNextTurn = null;
+let pageTurnPending = false;
+/** The page of the agent's tab, as a fenced message placed before the user's: read now, not remembered. */
+async function pageForThisTurn(history) {
+  if (!pageTurnPending) return;
+  pageTurnPending = false;
+  try {
+    const page = await executeTool("read_page", {}, { observe: true });
+    if (!page || page.error || !String(page.text || "").trim()) return;
+    const maxChars = Math.min(settings.maxPageChars || 12000, Math.floor(HIVEY_LOCAL_WINDOW * 0.7));
+    const whole = cleanPageText(cleanText(page.text)).text;
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n\n`;
+    const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
+    const at = Math.max(0, history.length - 1); // before the user's own message
+    history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));
+    currentPage = page;
+  } catch (_) { /* without it, the model reads the page with its own tool */ }
+}
+/** The tab the user is looking at becomes the agent's, when it is a web page. */
+async function agentOnActiveTab() {
+  try {
+    const [active] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!active || active.id == null || !/^https?:/.test(active.url || "") || isWebChatUrl(active.url)) return false;
+    // ensureAgentTab files it under the turn's own conversation: that id is not known here yet.
+    agentTabForNextTurn = active.id;
+    setAgentTab(active.id);
+    // The page read before this may be the agent's former tab: it is not handed to the model. This tab's
+    // page is read when the turn starts, once the site can be reached (see `pageForThisTurn`).
+    clearTimeout(refreshTimer);
+    if (currentPage && String(currentPage.url || "").split("#")[0] !== String(active.url || "").split("#")[0]) currentPage = null;
+    pageTurnPending = true;
+    return true;
+  } catch (_) { return false; }
+}
 async function ensureAgentTab(conv = getSession("agent").convId) {
   if (settings.hiveyAi) await waitForSites();
+  // A turn about the open page: the tab the user is on, whatever tab this conversation had.
+  if (agentTabForNextTurn != null) {
+    const id = agentTabForNextTurn;
+    agentTabForNextTurn = null;
+    try { if (await browser.tabs.get(id)) { setAgentTab(id); await rememberAgentTab(conv, id); return; } } catch (_) {}
+  }
   // Reuse this conversation's tab if it's still open.
   try {
     const existing = (await storedAgentTab(conv)) ?? getAgentTab();
@@ -7331,7 +7371,7 @@ async function decideWeb(text, sel, before) {
   if (before && before.searched) return { search: true, by: "rule" };
   // The local model: a small model's memory is no reason to skip a search, and a yes/no request would
   // cost the user's machine more than the search does.
-  if (sel.providerId === HIVEY_LOCAL) return { search: !isSmallTalk(text), by: "local" };
+  if (sel.providerId === HIVEY_LOCAL) return { search: !isSmallTalk(text) && !aboutThisPage(typeof text === "string" ? text : ""), by: "local" };
   // OpenRouter and Anthropic: the answering model has a search it calls itself when it does not know.
   if (sel.providerId === "openrouter" || sel.providerId === "anthropic") return { search: false, by: "model-tool" };
   try {
@@ -9577,6 +9617,7 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   const agentActs = agentMode || mcpMode || chatWebTool ? makeAgentActions() : null;
   if (agentMode) {
     await ensureAgentTab(boundConvId); // 🔒 dedicate ONE background tab to THIS conversation (created/reused)
+    await pageForThisTurn(boundHistory);
     agentGlowActiveTab();   // glow the page border while the agent works
   }
   try {
@@ -9841,7 +9882,11 @@ async function onChatSend() {
   closePalette();
   // Hivey Browser's Assistant is the Chat that can act: this turn goes to the agent when it asks for
   // an action on the browser, or when the switch in the composer says so. Same conversation either way.
-  let asAgent = IS_EMBED && mode === "chat" && !!text && (assistantForceAgent || resolveRoute("auto", text) === "agent");
+  // About what is open (« sur ce site », « cette page », « mes onglets »): the agent's turn, in the tab the
+  // user is on. A web search answered such questions from other sites, and the agent's own tab was elsewhere.
+  const onPage = IS_EMBED && mode === "chat" && !!text && !!settings.hiveyAi && aboutThisPage(text);
+  if (onPage) await agentOnActiveTab();
+  let asAgent = IS_EMBED && mode === "chat" && !!text && (assistantForceAgent || onPage || resolveRoute("auto", text) === "agent");
   // The rule knows the plain orders. For the rest, a model that answers at once (on the graphics card) decides.
   if (IS_EMBED && mode === "chat" && !asAgent && settings.hiveyAi && settings.hiveyAi.gpu && !meta.length && worthAsking(text)) {
     asAgent = await routeByModel(text);
