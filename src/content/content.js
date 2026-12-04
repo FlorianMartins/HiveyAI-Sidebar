@@ -165,6 +165,81 @@ function setHTML(el, html) {
 
   // One part of the page: the model reads on with `from`, rather than a long page being cut for good.
   const PAGE_PART = 20000;
+  // ── The page's list, when it is one ──────────────────────────────────────────────────────────
+  // Products, ads, results: the same block repeated. A small model asked for « the cheapest of this
+  // page » sorts 19 prices in its head and gets it wrong; a large one, given « Poems That Make Grown… »
+  // (the site cuts titles), makes up the rest. The browser reads the blocks itself: each item's full
+  // title (the `title` attribute, the image's `alt`, the heading), its price, its link; how many there
+  // are; the cheapest and the dearest. Counting and sorting are code's work.
+  const PRICE = /(?:[£$€]\s?\d[\d  .,]*\d|\d[\d  .,]*\d\s?(?:€|EUR|eur|£|\$|USD|CHF)|[£$€]\s?\d|\d\s?(?:€|£|\$))/;
+  const amountOf = (s) => {
+    const m = String(s || "").match(PRICE);
+    if (!m) return null;
+    let n = m[0].replace(/[^\d.,]/g, "");
+    // 1.299,00 or 1,299.00: the last separator is the decimal one when two digits follow it.
+    const last = Math.max(n.lastIndexOf(","), n.lastIndexOf("."));
+    if (last >= 0 && n.length - last - 1 === 2) n = n.slice(0, last).replace(/[.,]/g, "") + "." + n.slice(last + 1);
+    else n = n.replace(/[.,]/g, "");
+    const value = Number(n);
+    return Number.isFinite(value) ? { value, shown: m[0].replace(/\s+/g, " ").trim() } : null;
+  };
+  function titleOf(item) {
+    const named = item.querySelector("a[title], [title]:not(i):not(svg)");
+    const heading = item.querySelector("h1, h2, h3, h4, h5, [itemprop=name], [class*=title], [class*=name]");
+    const image = item.querySelector("img[alt]");
+    const link = item.querySelector("a[href]");
+    const candidates = [
+      named && named.getAttribute("title"), heading && heading.innerText, image && image.getAttribute("alt"), link && link.innerText,
+    ].map((s) => String(s || "").replace(/\s+/g, " ").trim()).filter((s) => s.length > 1 && !PRICE.test(s));
+    // The longest of the first two: a cut title (« A Light in the … ») loses to its full `title`.
+    const cut = candidates.find((s) => /(…|\.\.\.)$/.test(s));
+    const whole = candidates.find((s) => !/(…|\.\.\.)$/.test(s) && (!cut || s.toLowerCase().startsWith(cut.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 12))));
+    return (whole || candidates[0] || "").slice(0, 200);
+  }
+  function listOf() {
+    let best = null;
+    for (const parent of document.querySelectorAll("ul, ol, tbody, section, div, main")) {
+      const groups = new Map();
+      for (const child of parent.children) {
+        if (!isVisible(child)) continue;
+        const key = child.tagName + "." + (child.className && typeof child.className === "string" ? child.className.trim().split(/\s+/).sort().join(".") : "");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(child);
+      }
+      for (const items of groups.values()) {
+        if (items.length < 4) continue;
+        const texts = items.map((el) => (el.innerText || "").trim());
+        const filled = texts.filter((s) => s.length >= 8 && s.length <= 2500).length;
+        if (filled < items.length * 0.8) continue;
+        const priced = texts.filter((s) => PRICE.test(s)).length;
+        // Priced items only. Without a price to tell an item by, repeated blocks are as often footnotes,
+        // timestamps or menus (seen on real pages), and a wrong list is worse than none.
+        if (priced < items.length * 0.6) continue;
+        const score = priced * 3 + items.length;
+        if (!best || score > best.score) best = { items, score, priced };
+      }
+    }
+    if (!best) return {};
+    const rows = best.items.slice(0, 80).map((el) => {
+      const price = amountOf(el.innerText);
+      const a = el.querySelector("a[href]");
+      const row = { title: titleOf(el) };
+      if (price) { row.price = price.shown; row.amount = price.value; }
+      if (a) row.href = a.getAttribute("href");
+      return row;
+    }).filter((r) => r.title);
+    if (rows.length < 4) return {};
+    const withPrice = rows.filter((r) => typeof r.amount === "number");
+    const list = { count: best.items.length, items: rows.map(({ amount, ...rest }) => rest) };
+    if (withPrice.length >= 2) {
+      const sorted = [...withPrice].sort((x, y) => x.amount - y.amount);
+      list.cheapest = { title: sorted[0].title, price: sorted[0].price };
+      list.dearest = { title: sorted[sorted.length - 1].title, price: sorted[sorted.length - 1].price };
+    }
+    list.note = "Counted and sorted by the browser from the page's own blocks: titles are whole, even where the page cuts them. Another page of the same list has its own.";
+    return { list };
+  }
+
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
   // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
   // its own `article`, the agent read one product and said the page had no other.
@@ -190,6 +265,7 @@ function setHTML(el, html) {
       text: full.slice(start, end),
       ...(end < full.length ? { more: `The page goes on: ${full.length - end} more characters. Call again with from=${end} to read them, and do not conclude that something is absent before you have.` } : {}),
       ...(actions ? { actions: findElements("").elements } : {}),
+      ...(actions ? listOf() : {}),
     };
   }
 

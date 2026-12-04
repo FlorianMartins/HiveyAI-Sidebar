@@ -10,6 +10,10 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : les listes de produits sont comptées et triées par le navigateur** : sur une page d'articles avec
+  des prix, l'assistant reçoit chaque article avec son titre complet (même quand le site le coupe), leur nombre, le
+  moins cher et le plus cher. Il ne trie plus de tête et n'invente plus la fin d'un titre.
+
 - **Les listes sont lues en entier** : sur une page où chaque produit, annonce ou article est dans son propre bloc,
   l'assistant ne lisait que le premier et affirmait qu'il n'y avait rien d'autre (« il n'y a qu'un livre sur cette
   page », sur une page de 19). Il lit maintenant toute la page, sauf quand une zone principale en contient l'essentiel.
