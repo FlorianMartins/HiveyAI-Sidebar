@@ -171,7 +171,7 @@ function setHTML(el, html) {
   // (the site cuts titles), makes up the rest. The browser reads the blocks itself: each item's full
   // title (the `title` attribute, the image's `alt`, the heading), its price, its link; how many there
   // are; the cheapest and the dearest. Counting and sorting are code's work.
-  const PRICE = /(?:[£$€]\s?\d[\d  .,]*\d|\d[\d  .,]*\d\s?(?:€|EUR|eur|£|\$|USD|CHF)|[£$€]\s?\d|\d\s?(?:€|£|\$))/;
+  const PRICE = /(?:[£$€]\s?\d[\d \u00a0\u202f.,]*\d|\d[\d \u00a0\u202f.,]*\d\s?(?:€|EUR|eur|£|\$|USD|CHF)|[£$€]\s?\d|\d\s?(?:€|£|\$))/;
   const amountOf = (s) => {
     const m = String(s || "").match(PRICE);
     if (!m) return null;
@@ -267,7 +267,7 @@ function setHTML(el, html) {
     if (!best) return {};
     const fields = new Map();
     best.texts.forEach((s, i) => {
-      for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d  .,]*)(?=\s|$)/gu)) {
+      for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d \u00a0\u202f.,]*)(?=\s|$)/gu)) {
         const n = Number(m[2].replace(/[\s ]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
         if (!Number.isFinite(n)) continue;
         const name = m[1].trim();
@@ -338,7 +338,6 @@ function setHTML(el, html) {
     const cells = best.rows.map((tr) => [...tr.children].map((td) => (td.innerText || "").replace(/\s+/g, " ").trim()));
     const width = Math.max(...cells.map((r) => r.length));
     const number = (s) => { const m = String(s).replace(/[\s\u00a0\u202f]/g, "").match(/^[^\d-]{0,3}(-?\d[\d.,]*)[^\d]{0,3}$/); if (!m) return null; const n = Number(m[1].replace(/,(?=\d{3}\b)/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
-    const label = (r) => r.slice(0, 2).filter((s) => s && number(s) === null).join(" ") || r[0] || "";
     const columns = [];
     for (let k = 0; k < width && columns.length < 8; k++) {
       const values = cells.map((r) => number(r[k] ?? ""));
