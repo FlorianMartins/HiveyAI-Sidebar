@@ -638,7 +638,12 @@ export async function executeTool(name, input, opts = {}) {
         await waitForTabLoad(tab.id); // resolve only once the page has actually loaded
         const res = await thenPage({ ok: true });
         const links = ((from && from.elements) || []).filter((e) => e.href);
-        if (observe && links.length && looksNotFound(res) && tab.url && /^https?:/.test(tab.url)) {
+        // Only for an address the page did not give: one of its own links that leads nowhere is the site's
+        // answer, to be read as it is (measured: sent back from it, the model no longer said « not there »).
+        const given = new Set(links.map((e) => { try { return new URL(e.href, tab.url).href.split("#")[0]; } catch (_) { return e.href; } }));
+        let asked = String(input.url || "");
+        try { asked = new URL(asked, tab.url).href.split("#")[0]; } catch (_) {}
+        if (observe && links.length && !given.has(asked) && looksNotFound(res) && tab.url && /^https?:/.test(tab.url)) {
           const words = String(input.url || "").toLowerCase().replace(/^https?:\/\/[^/]+/, "").split(/[^a-z0-9À-ɏ]+/).filter((w) => w.length >= 4 && !/^(index|html|page|category|categories|catalogue|books)$/.test(w));
           const matching = links.filter((e) => words.some((w) => `${e.text} ${e.href}`.toLowerCase().includes(w))).slice(0, 8).map((e) => { let href = e.href; try { href = new URL(e.href, tab.url).href; } catch (_) {} return { text: e.text, href }; });
           await browser.tabs.update(tab.id, { url: tab.url });
