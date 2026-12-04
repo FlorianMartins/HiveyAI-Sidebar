@@ -165,9 +165,21 @@ function setHTML(el, html) {
 
   // One part of the page: the model reads on with `from`, rather than a long page being cut for good.
   const PAGE_PART = 20000;
+  // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
+  // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
+  // its own `article`, the agent read one product and said the page had no other.
+  function mainRegion() {
+    const body = document.body;
+    const whole = (body.innerText || "").length;
+    const enough = (el) => el && (el.innerText || "").length >= whole * 0.5;
+    const main = document.querySelector("main, [role=main]");
+    if (enough(main)) return main;
+    const articles = document.querySelectorAll("article");
+    if (articles.length === 1 && enough(articles[0])) return articles[0];
+    return body;
+  }
   function readPage(from, actions, find) {
-    const main = document.querySelector("main, article, [role=main]") || document.body;
-    const full = (main.innerText || "").replace(/\n{3,}/g, "\n\n");
+    const full = (mainRegion().innerText || "").replace(/\n{3,}/g, "\n\n");
     if (find) return { title: document.title, url: location.href, ...linesHolding(full, find) };
     const start = Math.max(0, Number(from) || 0);
     const end = start + PAGE_PART;
