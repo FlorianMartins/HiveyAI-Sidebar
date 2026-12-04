@@ -10,6 +10,23 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : les listes de produits sont comptées et triées par le navigateur** : sur une page d'articles avec
+  des prix, l'assistant reçoit chaque article avec son titre complet (même quand le site le coupe), leur nombre, le
+  moins cher et le plus cher. Il ne trie plus de tête et n'invente plus la fin d'un titre.
+- **Hivey Browser : le navigateur fait le travail de lecture à la place du modèle local** : il compte les lignes d'un
+  tableau et repère le plus haut et le plus bas de chaque colonne de nombres, compte les blocs répétés d'une page
+  (citations, résultats), compte les articles « à moins de 20 € », trouve la page suivante d'une série et rapporte le
+  message que le site affiche après une action (« mot de passe invalide »).
+- **Hivey Browser : « ce livre », « ce produit », « avance de deux pages » parlent de la page ouverte** : l'assistant
+  y répond depuis votre onglet au lieu de lancer une recherche web.
+- **Hivey Browser : listes déroulantes, champ unique et recherche** : l'assistant choisit dans une liste déroulante,
+  remplit le seul champ d'une page même sans étiquette, et valide un champ de recherche qu'il vient de remplir.
+- **Hivey Browser : il attend la fin d'un chargement** avant de lire la page, et quand il invente une adresse qui
+  n'existe pas, il revient à la page d'où il venait avec les liens qui correspondent.
+- **Mesuré sur de vrais sites, 3 passes** : sur les 21 premières questions, le modèle local de 4 Go passe de 12-16
+  à 20-21 bonnes réponses et celui de 12 Go de 16-18 à 20-21. Sur le test élargi à 41 questions, ils font 38-39 et 39-41.
+  Le banc de référence ne baisse pas.
+
 - **Les listes sont lues en entier** : sur une page où chaque produit, annonce ou article est dans son propre bloc,
   l'assistant ne lisait que le premier et affirmait qu'il n'y avait rien d'autre (« il n'y a qu'un livre sur cette
   page », sur une page de 19). Il lit maintenant toute la page, sauf quand une zone principale en contient l'essentiel.

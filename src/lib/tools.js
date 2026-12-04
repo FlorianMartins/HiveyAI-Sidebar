@@ -311,6 +311,12 @@ async function sendToActiveTab(message) {
 }
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+/** A page that says its address does not exist: a short page whose title or first words say so. */
+export function looksNotFound(page) {
+  if (!page || typeof page.text !== "string") return false;
+  const head = `${page.title || ""} ${page.text.slice(0, 300)}`;
+  return page.text.length < 1500 && /\b404\b|not found|page introuvable|page non trouv|n'existe pas|does not exist|nicht gefunden|no encontrad/i.test(head);
+}
 
 // Resolve once a tab has finished loading (status 'complete'), bounded by a timeout so we
 // never hang the agent. Used after navigations so the next tool sees a loaded page.
@@ -451,7 +457,7 @@ export async function executeTool(name, input, opts = {}) {
     await delay(250);
     const tab = await getActiveTab();
     await waitForTabLoad(tab.id, 8000);
-    const page = await sendToTab(tab.id, { type: "read_page", actions: true }).catch(() => null);
+    const page = await sendToTab(tab.id, { type: "read_page", actions: true, settle: true }).catch(() => null);
     return page ? { ...res, ...guardPage(page) } : res;
   };
   const def = TOOLS.find((t) => t.name === name);
@@ -625,9 +631,26 @@ export async function executeTool(name, input, opts = {}) {
       }
       case "navigate": {
         const tab = await getActiveTab();
+        // An address made up from a name (« /categories/poetry/ ») is a 404, and the small model then said
+        // the site had no such category. The page it left had the link: back to it, with the links that match.
+        const from = observe ? await sendToTab(tab.id, { type: "find_elements", query: "" }).catch(() => null) : null;
         await browser.tabs.update(tab.id, { url: input.url });
         await waitForTabLoad(tab.id); // resolve only once the page has actually loaded
-        return await thenPage({ ok: true });
+        const res = await thenPage({ ok: true });
+        const links = ((from && from.elements) || []).filter((e) => e.href);
+        // Only for an address the page did not give: one of its own links that leads nowhere is the site's
+        // answer, to be read as it is (measured: sent back from it, the model no longer said « not there »).
+        const given = new Set(links.map((e) => { try { return new URL(e.href, tab.url).href.split("#")[0]; } catch (_) { return e.href; } }));
+        let asked = String(input.url || "");
+        try { asked = new URL(asked, tab.url).href.split("#")[0]; } catch (_) {}
+        if (observe && links.length && !given.has(asked) && looksNotFound(res) && tab.url && /^https?:/.test(tab.url)) {
+          const words = String(input.url || "").toLowerCase().replace(/^https?:\/\/[^/]+/, "").split(/[^a-z0-9À-ɏ]+/).filter((w) => w.length >= 4 && !/^(index|html|page|category|categories|catalogue|books)$/.test(w));
+          const matching = links.filter((e) => words.some((w) => `${e.text} ${e.href}`.toLowerCase().includes(w))).slice(0, 8).map((e) => { let href = e.href; try { href = new URL(e.href, tab.url).href; } catch (_) {} return { text: e.text, href }; });
+          await browser.tabs.update(tab.id, { url: tab.url });
+          await waitForTabLoad(tab.id);
+          return { error: `That address does not exist (the site answered « not found »). You are back on ${tab.url}. Do not make addresses up: navigate to a link the page gives.`, ...(matching.length ? { links_of_the_page_that_match: matching } : {}) };
+        }
+        return res;
       }
       default:
         return { error: `Tool not implemented: ${name}` };

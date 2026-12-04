@@ -139,7 +139,7 @@ function setHTML(el, html) {
   function fieldLabel(el) {
     const named = (el.labels && el.labels[0] && el.labels[0].innerText) ||
       (el.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => { const n = id && document.getElementById(id); return n ? n.innerText : ""; }).join(" ").trim();
-    return (named || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || "")
+    return (named || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || el.id || "")
       .replace(/\s+/g, " ").trim().slice(0, 120);
   }
 
@@ -165,6 +165,207 @@ function setHTML(el, html) {
 
   // One part of the page: the model reads on with `from`, rather than a long page being cut for good.
   const PAGE_PART = 20000;
+  // ── The page's list, when it is one ──────────────────────────────────────────────────────────
+  // Products, ads, results: the same block repeated. A small model asked for « the cheapest of this
+  // page » sorts 19 prices in its head and gets it wrong; a large one, given « Poems That Make Grown… »
+  // (the site cuts titles), makes up the rest. The browser reads the blocks itself: each item's full
+  // title (the `title` attribute, the image's `alt`, the heading), its price, its link; how many there
+  // are; the cheapest and the dearest. Counting and sorting are code's work.
+  const PRICE = /(?:[£$€]\s?\d[\d \u00a0\u202f.,]*\d|\d[\d \u00a0\u202f.,]*\d\s?(?:€|EUR|eur|£|\$|USD|CHF)|[£$€]\s?\d|\d\s?(?:€|£|\$))/;
+  const amountOf = (s) => {
+    const m = String(s || "").match(PRICE);
+    if (!m) return null;
+    let n = m[0].replace(/[^\d.,]/g, "");
+    // 1.299,00 or 1,299.00: the last separator is the decimal one when two digits follow it.
+    const last = Math.max(n.lastIndexOf(","), n.lastIndexOf("."));
+    if (last >= 0 && n.length - last - 1 === 2) n = n.slice(0, last).replace(/[.,]/g, "") + "." + n.slice(last + 1);
+    else n = n.replace(/[.,]/g, "");
+    const value = Number(n);
+    return Number.isFinite(value) ? { value, shown: m[0].replace(/\s+/g, " ").trim() } : null;
+  };
+  function titleOf(item) {
+    const named = item.querySelector("a[title], [title]:not(i):not(svg)");
+    const heading = item.querySelector("h1, h2, h3, h4, h5, [itemprop=name], [class*=title], [class*=name]");
+    const image = item.querySelector("img[alt]");
+    const link = item.querySelector("a[href]");
+    const candidates = [
+      named && named.getAttribute("title"), heading && heading.innerText, image && image.getAttribute("alt"), link && link.innerText,
+    ].map((s) => String(s || "").replace(/\s+/g, " ").trim()).filter((s) => s.length > 1 && !PRICE.test(s));
+    // The longest of the first two: a cut title (« A Light in the … ») loses to its full `title`.
+    const cut = candidates.find((s) => /(…|\.\.\.)$/.test(s));
+    const whole = candidates.find((s) => !/(…|\.\.\.)$/.test(s) && (!cut || s.toLowerCase().startsWith(cut.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 12))));
+    return (whole || candidates[0] || "").slice(0, 200);
+  }
+  function listOf() {
+    let best = null;
+    for (const parent of document.querySelectorAll("ul, ol, tbody, section, div, main")) {
+      const groups = new Map();
+      for (const child of parent.children) {
+        if (!isVisible(child)) continue;
+        const key = child.tagName + "." + (child.className && typeof child.className === "string" ? child.className.trim().split(/\s+/).sort().join(".") : "");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(child);
+      }
+      for (const items of groups.values()) {
+        if (items.length < 4) continue;
+        const texts = items.map((el) => (el.innerText || "").trim());
+        const filled = texts.filter((s) => s.length >= 8 && s.length <= 2500).length;
+        if (filled < items.length * 0.8) continue;
+        const priced = texts.filter((s) => PRICE.test(s)).length;
+        // Priced items only. Without a price to tell an item by, repeated blocks are as often footnotes,
+        // timestamps or menus (seen on real pages), and a wrong list is worse than none.
+        if (priced < items.length * 0.6) continue;
+        const score = priced * 3 + items.length;
+        if (!best || score > best.score) best = { items, score, priced };
+      }
+    }
+    if (!best) return {};
+    const rows = best.items.slice(0, 80).map((el) => {
+      const price = amountOf(el.innerText);
+      const a = el.querySelector("a[href]");
+      const row = { title: titleOf(el) };
+      if (price) { row.price = price.shown; row.amount = price.value; }
+      if (a) row.href = a.getAttribute("href");
+      return row;
+    }).filter((r) => r.title);
+    if (rows.length < 4) return {};
+    const withPrice = rows.filter((r) => typeof r.amount === "number");
+    // What was counted and sorted first, the items after: a result shortened later keeps its head.
+    const list = { count: best.items.length };
+    if (withPrice.length >= 2) {
+      const sorted = [...withPrice].sort((x, y) => x.amount - y.amount);
+      list.cheapest = { title: sorted[0].title, price: sorted[0].price };
+      list.dearest = { title: sorted[sorted.length - 1].title, price: sorted[sorted.length - 1].price };
+    }
+    list.note = "Counted and sorted by the browser from the page's own blocks: titles are whole, even where the page cuts them. Another page of the same list has its own.";
+    list.items = rows.map(({ amount, ...rest }) => rest);
+    return { list };
+  }
+
+  // Without prices a repeated block is as often a menu or footnotes: only the one that IS the page counts,
+  // the group holding at least half of what the page says, each block a real piece of text.
+  function repeatedOf() {
+    const whole = (mainRegion().innerText || "").length;
+    let best = null;
+    for (const parent of document.querySelectorAll("ul, ol, tbody, section, div, main")) {
+      const groups = new Map();
+      for (const child of parent.children) {
+        if (child.tagName === "P" || child.tagName === "BR" || !isVisible(child)) continue;
+        const key = child.tagName + "." + (child.className && typeof child.className === "string" ? child.className.trim().split(/\s+/).sort().join(".") : "");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(child);
+      }
+      for (const items of groups.values()) {
+        if (items.length < 3) continue;
+        const texts = items.map((el) => (el.innerText || "").replace(/\s+/g, " ").trim());
+        if (texts.filter((s) => s.length >= 40).length < items.length * 0.8) continue;
+        const size = texts.reduce((n, s) => n + s.length, 0);
+        if (size < whole * 0.5) continue;
+        if (!best || size > best.size) best = { texts, size };
+      }
+    }
+    if (!best) return {};
+    const fields = new Map();
+    best.texts.forEach((s, i) => {
+      for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d \u00a0\u202f.,]*)(?=\s|$)/gu)) {
+        const n = Number(m[2].replace(/[\s ]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+        if (!Number.isFinite(n)) continue;
+        const name = m[1].trim();
+        if (!fields.has(name)) fields.set(name, []);
+        fields.get(name).push({ i, n, shown: m[2].trim() });
+      }
+    });
+    const head = (i) => best.texts[i].split(/\s+[\p{L}]{2,30}\s*:/u)[0].slice(0, 80).trim();
+    const numbers = [...fields.entries()].filter(([, v]) => v.length >= best.texts.length * 0.8).slice(0, 6).map(([name, v]) => {
+      const hi = v.reduce((a, b) => (b.n > a.n ? b : a)), lo = v.reduce((a, b) => (b.n < a.n ? b : a));
+      return { field: name, highest: `${hi.shown} (${head(hi.i)})`, lowest: `${lo.shown} (${head(lo.i)})` };
+    });
+    return { repeated: { count: best.texts.length, ...(numbers.length ? { numbers } : {}), first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
+      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
+  }
+
+  // « Page 2 », « la suite »: the small model looked for the link, clicked another, or made an address up
+  // and concluded the site had one page. The page says where its series goes on; the browser reads it.
+  const NEXT_WORDS = /^(next|next page|suivant|suivante|page suivante|suite|weiter|nachste seite|siguiente|pagina siguiente|older|plus anciens)\b/;
+  function pagingOf() {
+    const link = (el) => (el && el.href && !/^javascript:/i.test(el.getAttribute("href") || "") && el.href.split("#")[0] !== location.href.split("#")[0] ? el.href : "");
+    const said = (el) => plain((el.innerText || "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.getAttribute("title") || "")).trim();
+    const next = link(document.querySelector("a[rel~=next], link[rel~=next]")) ||
+      link(document.querySelector("li.next a, a.next, .pagination-next a, [class*=pagination] a[class*=next], [class*=pager] [class*=next] a")) ||
+      link([...document.querySelectorAll("a[href]")].filter(isVisible).find((a) => { const s = said(a); return (s.length <= 30 && NEXT_WORDS.test(s)) || /^[›»→>]{1,2}$/.test((a.innerText || "").trim()); }));
+    // Seen on a real site: on its first page, « next » led to ?page_num=1, the same page again. A numbered
+    // link then says it better: the one after the page marked as current, or « 2 ».
+    if (next && /(?:[?&/](?:page|page_num|pagenum|pg|p)[=/-])1(?:\b|$)/i.test(next)) {
+      const holder = [...document.querySelectorAll("a[href]")].find((a) => a.href === next);
+      const box = holder && holder.closest("ul, ol, nav, [class*=pagination], [class*=pager]");
+      if (box) {
+        const current = box.querySelector("[aria-current], .active, .current, .selected");
+        const n = (current && parseInt(current.innerText, 10)) || 1;
+        const numbered = [...box.querySelectorAll("a[href]")].find((a) => (a.innerText || "").trim() === String(n + 1));
+        if (link(numbered)) return { next_page: numbered.href };
+      }
+    }
+    return next ? { next_page: next } : {};
+  }
+
+  // What the site answers to an action (« Your password is invalid! ») often sits outside the main region,
+  // in a banner: a model told « the page did not change » concluded that nothing was said.
+  function noticesOf() {
+    const seen = new Set();
+    const out = [];
+    for (const el of document.querySelectorAll("[role=alert], [role=status], [aria-live=assertive], [aria-live=polite], .alert, .flash, .error, .errors, .notice, .toast, [class*=error-message], [class*=alert-]")) {
+      if (!isVisible(el)) continue;
+      const said = (el.innerText || "").replace(/\s+/g, " ").replace(/[×✕]\s*$/, "").trim();
+      if (said.length < 3 || said.length > 300 || seen.has(said)) continue;
+      seen.add(said);
+      out.push(said);
+      if (out.length >= 3) break;
+    }
+    return out.length ? { notices: out } : {};
+  }
+
+  // A table of data: how many rows it has, and for each column of numbers the row holding its highest and
+  // its lowest. Counting forty rows and finding the largest of forty numbers is code's work.
+  function tableOf() {
+    let best = null;
+    for (const table of document.querySelectorAll("table")) {
+      if (!isVisible(table)) continue;
+      const rows = [...table.querySelectorAll("tbody tr, tr")].filter((tr, i, all) => all.indexOf(tr) === i && tr.querySelector("td") && isVisible(tr));
+      if (rows.length >= 3 && (!best || rows.length > best.rows.length)) best = { table, rows };
+    }
+    if (!best) return {};
+    const heads = [...best.table.querySelectorAll("thead th, tr th")].map((th) => (th.innerText || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const cells = best.rows.map((tr) => [...tr.children].map((td) => (td.innerText || "").replace(/\s+/g, " ").trim()));
+    const width = Math.max(...cells.map((r) => r.length));
+    const number = (s) => { const m = String(s).replace(/[\s\u00a0\u202f]/g, "").match(/^[^\d-]{0,3}(-?\d[\d.,]*)[^\d]{0,3}$/); if (!m) return null; const n = Number(m[1].replace(/,(?=\d{3}\b)/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+    const columns = [];
+    for (let k = 0; k < width && columns.length < 8; k++) {
+      const values = cells.map((r) => number(r[k] ?? ""));
+      if (values.filter((v) => v !== null).length < cells.length * 0.8) continue;
+      let hi = -1, lo = -1;
+      values.forEach((v, i) => { if (v === null) return; if (hi < 0 || v > values[hi]) hi = i; if (lo < 0 || v < values[lo]) lo = i; });
+      columns.push({ column: heads[k] || `column ${k + 1}`, highest: `${cells[hi][k]} (${cells[hi].slice(0, 3).join(", ")})`, lowest: `${cells[lo][k]} (${cells[lo].slice(0, 3).join(", ")})` });
+    }
+    return { table: { rows: best.rows.length, ...(heads.length ? { columns: heads.slice(0, 16) } : {}), ...(columns.length ? { numbers: columns } : {}),
+      note: "Counted by the browser on THIS page of the table: its rows, and where each column of numbers is highest and lowest." } };
+  }
+
+  // After an action the page may still be working (« Loading… », a spinner): read then, it says nothing
+  // yet, and the model answered « Loading… » or asked again in a loop. The browser waits for it, a while.
+  function isBusy() {
+    for (const el of document.querySelectorAll("[aria-busy=true], [role=progressbar], [id*=loading i], [class*=loading i], [class*=spinner i], [class*=loader i]")) {
+      if (isVisible(el) && el !== document.body && el !== document.documentElement) return true;
+    }
+    return false;
+  }
+  function whenSettled(ms) {
+    return new Promise((resolve) => {
+      const until = Date.now() + ms;
+      const look = () => (isBusy() && Date.now() < until ? setTimeout(look, 300) : resolve());
+      look();
+    });
+  }
+
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
   // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
   // its own `article`, the agent read one product and said the page had no other.
@@ -183,13 +384,23 @@ function setHTML(el, html) {
     if (find) return { title: document.title, url: location.href, ...linesHolding(full, find) };
     const start = Math.max(0, Number(from) || 0);
     const end = start + PAGE_PART;
+    // What the browser worked out comes first: a result is cut to its share of the model's window, and
+    // on a page of twenty products the sixty links came before the list, which was the part cut off.
+    const listed = actions ? listOf() : {};
+    const inList = new Set(listed.list ? listed.list.items.map((it) => it.href).filter(Boolean) : []);
     return {
       title: document.title,
       url: location.href,
+      ...(actions ? noticesOf() : {}),
+      ...(actions ? pagingOf() : {}),
+      ...listed,
+      ...(actions ? tableOf() : {}),
+      ...(actions ? repeatedOf() : {}),
       description: metaDescription(),
       text: full.slice(start, end),
       ...(end < full.length ? { more: `The page goes on: ${full.length - end} more characters. Call again with from=${end} to read them, and do not conclude that something is absent before you have.` } : {}),
-      ...(actions ? { actions: findElements("").elements } : {}),
+      // The list already gives its items' links: here, the rest of what can be acted on.
+      ...(actions ? { actions: findElements("").elements.filter((e) => !e.href || !inList.has(e.href)) } : {}),
     };
   }
 
@@ -312,6 +523,9 @@ function setHTML(el, html) {
         type: el.getAttribute("type") || undefined,
         text: label,
         href: el.getAttribute("href") || undefined,
+        // A list to choose in: what it offers and what is chosen. fill_input with the option's text chooses.
+        ...(el.tagName === "SELECT" ? { options: [...el.options].filter((o) => !o.disabled).map((o) => o.text.trim()).slice(0, 40), chosen: el.selectedOptions[0] ? el.selectedOptions[0].text.trim() : "" } : {}),
+        ...(/^(checkbox|radio)$/i.test(el.getAttribute("type") || "") ? { checked: !!el.checked } : {}),
         // Hint so the model can avoid even proposing a payment action.
         payment: looksLikePaymentControl(el) || undefined,
       });
@@ -367,10 +581,12 @@ function setHTML(el, html) {
       const reason = looksLikeSensitiveControl(el);
       if (reason) return { confirm: true, action: reason, label: labelOf(el) };
     }
+    // Clicking a list opens nothing a script can click in: say how to choose.
+    if (el.tagName === "SELECT") return { error: `This is a list to choose in, not a button. Choose with fill_form: {"fields": {${JSON.stringify(labelOf(el) || "list")}: "<one of: ${optionsOf(el).join(", ")}>"}}` };
     el.scrollIntoView({ block: "center" });
     showGhost(el);
     el.click();
-    return { ok: true, clicked: labelOf(el) };
+    return { ok: true, clicked: labelOf(el), ...(/^(checkbox|radio)$/i.test(el.getAttribute("type") || "") ? { checked: !!el.checked } : {}) };
   }
 
   const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -386,7 +602,8 @@ function setHTML(el, html) {
   function setValue(el, value) {
     if (el.tagName === "SELECT") {
       const option = byOption(el, value);
-      if (option) el.value = option.value;
+      if (!option) return false;
+      el.value = option.value;
     } else {
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
       if (setter && setter.set) setter.set.call(el, value);
@@ -394,7 +611,9 @@ function setHTML(el, html) {
     }
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
   }
+  const optionsOf = (select) => [...select.options].filter((o) => !o.disabled).map((o) => o.text.trim());
   function byOption(select, value) {
     const want = plain(value);
     const options = [...select.options];
@@ -406,15 +625,31 @@ function setHTML(el, html) {
     const nodes = [...document.querySelectorAll("input:not([type=hidden]), textarea, select")].filter((el) => isVisible(el) && isField(el));
     const filled = [], missing = [], refused = [];
     for (const [label, value] of Object.entries(fields || {})) {
-      const el = byLabel(nodes, label);
+      // A list the page names nowhere is told by what it offers: the one list holding that option.
+      const offering = nodes.filter((n) => n.tagName === "SELECT" && byOption(n, String(value)));
+      // And a page with one field to type in needs no name for it (a bare <input type=number>).
+      const typed = nodes.filter((n) => n.tagName !== "SELECT" && !/^(checkbox|radio|file|range|color)$/i.test(n.getAttribute("type") || ""));
+      const el = byLabel(nodes, label) || (offering.length === 1 ? offering[0] : null) || (Object.keys(fields).length === 1 && typed.length === 1 ? typed[0] : null);
       if (!el) { missing.push(label); continue; }
       if (guard && guard.blockPayments && looksLikeCardField(el)) { refused.push(label); continue; }
       showGhost(el);
       el.focus();
-      setValue(el, String(value));
+      if (!setValue(el, String(value))) { missing.push(`${label}: no option « ${value} » (it offers: ${optionsOf(el).join(", ")})`); continue; }
       filled.push(label);
     }
     const result = { ok: filled.length > 0 || !Object.keys(fields || {}).length, filled, ...(missing.length ? { missing, fields: nodes.map(fieldLabel).filter(Boolean) } : {}), ...(refused.length ? { refused, note: "Card and payment fields are left to the user." } : {}) };
+    // A search box filled and left there searches nothing: the small model typed « Rangers » and reported
+    // that the table had not changed. The one field of a search form is sent, as Enter would.
+    if (!submit && !missing.length && filled.length === 1) {
+      const el = byLabel(nodes, filled[0]) || nodes.find((n) => n === document.activeElement);
+      const form = el && el.form;
+      const alone = form && [...form.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), textarea")].filter(isVisible).length === 1;
+      const search = el && (/^search$/i.test(el.getAttribute("type") || "") || el.getAttribute("role") === "searchbox" || /^(q|query|search|s|keyword|keywords|recherche)$/i.test(el.getAttribute("name") || "") || /search|recherch|cherch/i.test(fieldLabel(el)));
+      if (form && alone && search && !(guard && guard.blockPayments && looksLikePaymentControl(form)) && !looksLikeSensitiveSubmit(form)) {
+        if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
+        return { ...result, submitted: true };
+      }
+    }
     if (!submit || missing.length) return result;
     const buttons = [...document.querySelectorAll("button, input[type=submit], input[type=button], a[href], [role=button]")].filter(isVisible);
     const button = byLabel(buttons, submit);
@@ -436,11 +671,8 @@ function setHTML(el, html) {
     }
     showGhost(el);
     el.focus();
-    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
-    if (setter && setter.set) setter.set.call(el, value);
-    else el.value = value;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
+    if (!setValue(el, String(value))) return { error: `No option « ${value} » in this list. It offers: ${optionsOf(el).join(", ")}` };
+    if (el.tagName === "SELECT") return { ok: true, chosen: el.selectedOptions[0].text.trim(), in: labelOf(el) };
     if (submit) {
       // Refuse to submit a form that looks like a payment form.
       if (guard && guard.blockPayments && el.form && looksLikePaymentControl(el.form)) {
@@ -1121,7 +1353,7 @@ function setHTML(el, html) {
         setAgentGlow(!!msg.on);
         return Promise.resolve({ ok: true });
       case "read_page":
-        return Promise.resolve(readPage(msg.from, msg.actions, msg.find));
+        return msg.settle ? whenSettled(10000).then(() => readPage(msg.from, msg.actions, msg.find)) : Promise.resolve(readPage(msg.from, msg.actions, msg.find));
       case "read_selection":
         return Promise.resolve(readSelection());
       case "tr_collect":
