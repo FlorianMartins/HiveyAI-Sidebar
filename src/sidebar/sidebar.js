@@ -2672,13 +2672,15 @@ async function storedAgentTab(conv) {
   } catch (_) {}
   return agentTabByConv.get(conv);
 }
+let agentTabForNextTurn = null;
 /** The tab the user is looking at becomes the agent's, when it is a web page. */
-async function agentOnActiveTab(conv = getSession("agent").convId) {
+async function agentOnActiveTab() {
   try {
     const [active] = await browser.tabs.query({ active: true, currentWindow: true });
     if (!active || active.id == null || !/^https?:/.test(active.url || "") || isWebChatUrl(active.url)) return false;
+    // ensureAgentTab files it under the turn's own conversation: that id is not known here yet.
+    agentTabForNextTurn = active.id;
     setAgentTab(active.id);
-    await rememberAgentTab(conv, active.id);
     // The page read before this was the agent's former tab: the one handed to the model must be this one.
     // Never waited for beyond two seconds: reading a page can wait on the site's access, which comes
     // with the turn. Without a fresh read, the former page goes, and the model reads this one itself.
@@ -2691,6 +2693,12 @@ async function agentOnActiveTab(conv = getSession("agent").convId) {
 }
 async function ensureAgentTab(conv = getSession("agent").convId) {
   if (settings.hiveyAi) await waitForSites();
+  // A turn about the open page: the tab the user is on, whatever tab this conversation had.
+  if (agentTabForNextTurn != null) {
+    const id = agentTabForNextTurn;
+    agentTabForNextTurn = null;
+    try { if (await browser.tabs.get(id)) { setAgentTab(id); await rememberAgentTab(conv, id); return; } } catch (_) {}
+  }
   // Reuse this conversation's tab if it's still open.
   try {
     const existing = (await storedAgentTab(conv)) ?? getAgentTab();
