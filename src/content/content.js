@@ -265,7 +265,22 @@ function setHTML(el, html) {
       }
     }
     if (!best) return {};
-    return { repeated: { count: best.texts.length, first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
+    const fields = new Map();
+    best.texts.forEach((s, i) => {
+      for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d  .,]*)(?=\s|$)/gu)) {
+        const n = Number(m[2].replace(/[\s ]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+        if (!Number.isFinite(n)) continue;
+        const name = m[1].trim();
+        if (!fields.has(name)) fields.set(name, []);
+        fields.get(name).push({ i, n, shown: m[2].trim() });
+      }
+    });
+    const head = (i) => best.texts[i].split(/\s+[\p{L}]{2,30}\s*:/u)[0].slice(0, 80).trim();
+    const numbers = [...fields.entries()].filter(([, v]) => v.length >= best.texts.length * 0.8).slice(0, 6).map(([name, v]) => {
+      const hi = v.reduce((a, b) => (b.n > a.n ? b : a)), lo = v.reduce((a, b) => (b.n < a.n ? b : a));
+      return { field: name, highest: `${hi.shown} (${head(hi.i)})`, lowest: `${lo.shown} (${head(lo.i)})` };
+    });
+    return { repeated: { count: best.texts.length, ...(numbers.length ? { numbers } : {}), first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
       note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
   }
 
@@ -334,6 +349,22 @@ function setHTML(el, html) {
     }
     return { table: { rows: best.rows.length, ...(heads.length ? { columns: heads.slice(0, 16) } : {}), ...(columns.length ? { numbers: columns } : {}),
       note: "Counted by the browser on THIS page of the table: its rows, and where each column of numbers is highest and lowest." } };
+  }
+
+  // After an action the page may still be working (« Loading… », a spinner): read then, it says nothing
+  // yet, and the model answered « Loading… » or asked again in a loop. The browser waits for it, a while.
+  function isBusy() {
+    for (const el of document.querySelectorAll("[aria-busy=true], [role=progressbar], [id*=loading i], [class*=loading i], [class*=spinner i], [class*=loader i]")) {
+      if (isVisible(el) && el !== document.body && el !== document.documentElement) return true;
+    }
+    return false;
+  }
+  function whenSettled(ms) {
+    return new Promise((resolve) => {
+      const until = Date.now() + ms;
+      const look = () => (isBusy() && Date.now() < until ? setTimeout(look, 300) : resolve());
+      look();
+    });
   }
 
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
@@ -608,6 +639,18 @@ function setHTML(el, html) {
       filled.push(label);
     }
     const result = { ok: filled.length > 0 || !Object.keys(fields || {}).length, filled, ...(missing.length ? { missing, fields: nodes.map(fieldLabel).filter(Boolean) } : {}), ...(refused.length ? { refused, note: "Card and payment fields are left to the user." } : {}) };
+    // A search box filled and left there searches nothing: the small model typed « Rangers » and reported
+    // that the table had not changed. The one field of a search form is sent, as Enter would.
+    if (!submit && !missing.length && filled.length === 1) {
+      const el = byLabel(nodes, filled[0]) || nodes.find((n) => n === document.activeElement);
+      const form = el && el.form;
+      const alone = form && [...form.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), textarea")].filter(isVisible).length === 1;
+      const search = el && (/^search$/i.test(el.getAttribute("type") || "") || el.getAttribute("role") === "searchbox" || /^(q|query|search|s|keyword|keywords|recherche)$/i.test(el.getAttribute("name") || "") || /search|recherch|cherch/i.test(fieldLabel(el)));
+      if (form && alone && search && !(guard && guard.blockPayments && looksLikePaymentControl(form)) && !looksLikeSensitiveSubmit(form)) {
+        if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
+        return { ...result, submitted: true };
+      }
+    }
     if (!submit || missing.length) return result;
     const buttons = [...document.querySelectorAll("button, input[type=submit], input[type=button], a[href], [role=button]")].filter(isVisible);
     const button = byLabel(buttons, submit);
@@ -1311,7 +1354,7 @@ function setHTML(el, html) {
         setAgentGlow(!!msg.on);
         return Promise.resolve({ ok: true });
       case "read_page":
-        return Promise.resolve(readPage(msg.from, msg.actions, msg.find));
+        return msg.settle ? whenSettled(10000).then(() => readPage(msg.from, msg.actions, msg.find)) : Promise.resolve(readPage(msg.from, msg.actions, msg.find));
       case "read_selection":
         return Promise.resolve(readSelection());
       case "tr_collect":

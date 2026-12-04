@@ -451,7 +451,7 @@ export async function executeTool(name, input, opts = {}) {
     await delay(250);
     const tab = await getActiveTab();
     await waitForTabLoad(tab.id, 8000);
-    const page = await sendToTab(tab.id, { type: "read_page", actions: true }).catch(() => null);
+    const page = await sendToTab(tab.id, { type: "read_page", actions: true, settle: true }).catch(() => null);
     return page ? { ...res, ...guardPage(page) } : res;
   };
   const def = TOOLS.find((t) => t.name === name);

@@ -2692,7 +2692,7 @@ async function pageForThisTurn(history) {
         (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
         ` Titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
       : page.repeated
-        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind. First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
+        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
     // Only when the request is about going on: told on every list, the small model took « cette page »
     // for the whole series and went leafing through it.
@@ -2705,8 +2705,11 @@ async function pageForThisTurn(history) {
       ? `\n[Table of this page, counted by the browser: ${tb.rows} rows on this page.${(tb.numbers || []).map((n) => ` ${n.column}: highest ${n.highest}, lowest ${n.lowest}.`).join("")}]\n`
       : "";
     const noticed = page.notices ? `\n[The site says: ${page.notices.map((n) => `« ${n} »`).join(" ")}]\n` : "";
+    // An order to open, click or go somewhere is carried out, not answered from the page it starts on.
+    const ordered = /(^|[\s,;:.!?«"'])(ouvre|ouvrez|clique|cliquez|va |allez|avance|cherche|recherche|choisis|coche|decoche|décoche|saisis|remplis|connecte|open|click|go to|search|choose|tick|fill|log ?in)/i.test(question)
+      ? "\n[The request asks for something to be done in this page (open, click, search, fill): do it with your tools first, then answer from the page it leads to.]\n" : "";
     const following = page.next_page && wantsOn ? `\n[This is one page of a series. The following page is ${page.next_page} : navigate to it for « page 2 », « la page suivante », « la suite ».]\n` : "";
-    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${noticed}${listed}${counted ? `\n${counted}\n` : ""}${tabled}${following}\n`;
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${noticed}${listed}${counted ? `\n${counted}\n` : ""}${tabled}${following}${ordered}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
     history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));
