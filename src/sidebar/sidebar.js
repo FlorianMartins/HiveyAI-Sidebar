@@ -15,6 +15,7 @@ import { reasoningMenu } from "../lib/reasoning.js";
 import { runChatTurn, replyLanguageOf } from "../lib/conversation.js";
 import { Vault, privacyClass } from "../lib/privacy.js";
 import { newTurnId, tagTurn, setTurnState, removeTurn } from "../lib/context-control.js";
+import { countByPrice } from "../lib/page-facts.js";
 import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW } from "../lib/conversation.js";
 import { costOf, formatUsd, formatTokens, priceOf } from "../lib/cost.js";
 import { vendorSlug, vendorIcon } from "../lib/vendor-icon.js";
@@ -2697,8 +2698,15 @@ async function pageForThisTurn(history) {
     // for the whole series and went leafing through it.
     const asked = [...(history || [])].reverse().find((m) => m && m.role === "user");
     const wantsOn = /suivant|prochain|next|suite|avance|plus loin|further|pages? \d|page deux|page two/i.test(asked ? (typeof asked.content === "string" ? asked.content : JSON.stringify(asked.content || "")) : "");
+    const question = asked ? (typeof asked.content === "string" ? asked.content : JSON.stringify(asked.content || "")) : "";
+    const counted = countByPrice(question, l);
+    const tb = page.table;
+    const tabled = tb
+      ? `\n[Table of this page, counted by the browser: ${tb.rows} rows on this page.${(tb.numbers || []).map((n) => ` ${n.column}: highest ${n.highest}, lowest ${n.lowest}.`).join("")}]\n`
+      : "";
+    const noticed = page.notices ? `\n[The site says: ${page.notices.map((n) => `« ${n} »`).join(" ")}]\n` : "";
     const following = page.next_page && wantsOn ? `\n[This is one page of a series. The following page is ${page.next_page} : navigate to it for « page 2 », « la page suivante », « la suite ».]\n` : "";
-    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}${following}\n`;
+    const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${noticed}${listed}${counted ? `\n${counted}\n` : ""}${tabled}${following}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
     history.splice(at, 0, ...block.map((m) => ({ ...m, _turn: history[at] && history[at]._turn })));

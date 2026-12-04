@@ -293,6 +293,49 @@ function setHTML(el, html) {
     return next ? { next_page: next } : {};
   }
 
+  // What the site answers to an action (« Your password is invalid! ») often sits outside the main region,
+  // in a banner: a model told « the page did not change » concluded that nothing was said.
+  function noticesOf() {
+    const seen = new Set();
+    const out = [];
+    for (const el of document.querySelectorAll("[role=alert], [role=status], [aria-live=assertive], [aria-live=polite], .alert, .flash, .error, .errors, .notice, .toast, [class*=error-message], [class*=alert-]")) {
+      if (!isVisible(el)) continue;
+      const said = (el.innerText || "").replace(/\s+/g, " ").replace(/[×✕]\s*$/, "").trim();
+      if (said.length < 3 || said.length > 300 || seen.has(said)) continue;
+      seen.add(said);
+      out.push(said);
+      if (out.length >= 3) break;
+    }
+    return out.length ? { notices: out } : {};
+  }
+
+  // A table of data: how many rows it has, and for each column of numbers the row holding its highest and
+  // its lowest. Counting forty rows and finding the largest of forty numbers is code's work.
+  function tableOf() {
+    let best = null;
+    for (const table of document.querySelectorAll("table")) {
+      if (!isVisible(table)) continue;
+      const rows = [...table.querySelectorAll("tbody tr, tr")].filter((tr, i, all) => all.indexOf(tr) === i && tr.querySelector("td") && isVisible(tr));
+      if (rows.length >= 3 && (!best || rows.length > best.rows.length)) best = { table, rows };
+    }
+    if (!best) return {};
+    const heads = [...best.table.querySelectorAll("thead th, tr th")].map((th) => (th.innerText || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const cells = best.rows.map((tr) => [...tr.children].map((td) => (td.innerText || "").replace(/\s+/g, " ").trim()));
+    const width = Math.max(...cells.map((r) => r.length));
+    const number = (s) => { const m = String(s).replace(/[\s\u00a0\u202f]/g, "").match(/^[^\d-]{0,3}(-?\d[\d.,]*)[^\d]{0,3}$/); if (!m) return null; const n = Number(m[1].replace(/,(?=\d{3}\b)/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+    const label = (r) => r.slice(0, 2).filter((s) => s && number(s) === null).join(" ") || r[0] || "";
+    const columns = [];
+    for (let k = 0; k < width && columns.length < 8; k++) {
+      const values = cells.map((r) => number(r[k] ?? ""));
+      if (values.filter((v) => v !== null).length < cells.length * 0.8) continue;
+      let hi = -1, lo = -1;
+      values.forEach((v, i) => { if (v === null) return; if (hi < 0 || v > values[hi]) hi = i; if (lo < 0 || v < values[lo]) lo = i; });
+      columns.push({ column: heads[k] || `column ${k + 1}`, highest: `${cells[hi][k]} (${cells[hi].slice(0, 3).join(", ")})`, lowest: `${cells[lo][k]} (${cells[lo].slice(0, 3).join(", ")})` });
+    }
+    return { table: { rows: best.rows.length, ...(heads.length ? { columns: heads.slice(0, 16) } : {}), ...(columns.length ? { numbers: columns } : {}),
+      note: "Counted by the browser on THIS page of the table: its rows, and where each column of numbers is highest and lowest." } };
+  }
+
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
   // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
   // its own `article`, the agent read one product and said the page had no other.
@@ -318,8 +361,10 @@ function setHTML(el, html) {
     return {
       title: document.title,
       url: location.href,
+      ...(actions ? noticesOf() : {}),
       ...(actions ? pagingOf() : {}),
       ...listed,
+      ...(actions ? tableOf() : {}),
       ...(actions ? repeatedOf() : {}),
       description: metaDescription(),
       text: full.slice(start, end),
