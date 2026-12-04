@@ -139,7 +139,7 @@ function setHTML(el, html) {
   function fieldLabel(el) {
     const named = (el.labels && el.labels[0] && el.labels[0].innerText) ||
       (el.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => { const n = id && document.getElementById(id); return n ? n.innerText : ""; }).join(" ").trim();
-    return (named || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || "")
+    return (named || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || el.id || "")
       .replace(/\s+/g, " ").trim().slice(0, 120);
   }
 
@@ -240,6 +240,33 @@ function setHTML(el, html) {
     return { list };
   }
 
+  // Without prices a repeated block is as often a menu or footnotes: only the one that IS the page counts,
+  // the group holding at least half of what the page says, each block a real piece of text.
+  function repeatedOf() {
+    const whole = (mainRegion().innerText || "").length;
+    let best = null;
+    for (const parent of document.querySelectorAll("ul, ol, tbody, section, div, main")) {
+      const groups = new Map();
+      for (const child of parent.children) {
+        if (child.tagName === "P" || child.tagName === "BR" || !isVisible(child)) continue;
+        const key = child.tagName + "." + (child.className && typeof child.className === "string" ? child.className.trim().split(/\s+/).sort().join(".") : "");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(child);
+      }
+      for (const items of groups.values()) {
+        if (items.length < 3) continue;
+        const texts = items.map((el) => (el.innerText || "").replace(/\s+/g, " ").trim());
+        if (texts.filter((s) => s.length >= 40).length < items.length * 0.8) continue;
+        const size = texts.reduce((n, s) => n + s.length, 0);
+        if (size < whole * 0.5) continue;
+        if (!best || size > best.size) best = { texts, size };
+      }
+    }
+    if (!best) return {};
+    return { repeated: { count: best.texts.length, first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
+      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
+  }
+
   // The region to read. `main` or the one `article`, when it holds most of what the page says; else the
   // whole page. The first `article` used to be taken whatever it was: on a list of 19 products, each in
   // its own `article`, the agent read one product and said the page had no other.
@@ -266,6 +293,7 @@ function setHTML(el, html) {
       ...(end < full.length ? { more: `The page goes on: ${full.length - end} more characters. Call again with from=${end} to read them, and do not conclude that something is absent before you have.` } : {}),
       ...(actions ? { actions: findElements("").elements } : {}),
       ...(actions ? listOf() : {}),
+      ...(actions ? repeatedOf() : {}),
     };
   }
 
@@ -388,6 +416,9 @@ function setHTML(el, html) {
         type: el.getAttribute("type") || undefined,
         text: label,
         href: el.getAttribute("href") || undefined,
+        // A list to choose in: what it offers and what is chosen. fill_input with the option's text chooses.
+        ...(el.tagName === "SELECT" ? { options: [...el.options].filter((o) => !o.disabled).map((o) => o.text.trim()).slice(0, 40), chosen: el.selectedOptions[0] ? el.selectedOptions[0].text.trim() : "" } : {}),
+        ...(/^(checkbox|radio)$/i.test(el.getAttribute("type") || "") ? { checked: !!el.checked } : {}),
         // Hint so the model can avoid even proposing a payment action.
         payment: looksLikePaymentControl(el) || undefined,
       });
@@ -443,10 +474,12 @@ function setHTML(el, html) {
       const reason = looksLikeSensitiveControl(el);
       if (reason) return { confirm: true, action: reason, label: labelOf(el) };
     }
+    // Clicking a list opens nothing a script can click in: say how to choose.
+    if (el.tagName === "SELECT") return { error: `This is a list to choose in, not a button. Choose with fill_input: its ref, and as value one of: ${optionsOf(el).join(", ")}` };
     el.scrollIntoView({ block: "center" });
     showGhost(el);
     el.click();
-    return { ok: true, clicked: labelOf(el) };
+    return { ok: true, clicked: labelOf(el), ...(/^(checkbox|radio)$/i.test(el.getAttribute("type") || "") ? { checked: !!el.checked } : {}) };
   }
 
   const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -462,7 +495,8 @@ function setHTML(el, html) {
   function setValue(el, value) {
     if (el.tagName === "SELECT") {
       const option = byOption(el, value);
-      if (option) el.value = option.value;
+      if (!option) return false;
+      el.value = option.value;
     } else {
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
       if (setter && setter.set) setter.set.call(el, value);
@@ -470,7 +504,9 @@ function setHTML(el, html) {
     }
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
   }
+  const optionsOf = (select) => [...select.options].filter((o) => !o.disabled).map((o) => o.text.trim());
   function byOption(select, value) {
     const want = plain(value);
     const options = [...select.options];
@@ -482,12 +518,14 @@ function setHTML(el, html) {
     const nodes = [...document.querySelectorAll("input:not([type=hidden]), textarea, select")].filter((el) => isVisible(el) && isField(el));
     const filled = [], missing = [], refused = [];
     for (const [label, value] of Object.entries(fields || {})) {
-      const el = byLabel(nodes, label);
+      // A list the page names nowhere is told by what it offers: the one list holding that option.
+      const offering = nodes.filter((n) => n.tagName === "SELECT" && byOption(n, String(value)));
+      const el = byLabel(nodes, label) || (offering.length === 1 ? offering[0] : null);
       if (!el) { missing.push(label); continue; }
       if (guard && guard.blockPayments && looksLikeCardField(el)) { refused.push(label); continue; }
       showGhost(el);
       el.focus();
-      setValue(el, String(value));
+      if (!setValue(el, String(value))) { missing.push(`${label}: no option « ${value} » (it offers: ${optionsOf(el).join(", ")})`); continue; }
       filled.push(label);
     }
     const result = { ok: filled.length > 0 || !Object.keys(fields || {}).length, filled, ...(missing.length ? { missing, fields: nodes.map(fieldLabel).filter(Boolean) } : {}), ...(refused.length ? { refused, note: "Card and payment fields are left to the user." } : {}) };
@@ -512,11 +550,8 @@ function setHTML(el, html) {
     }
     showGhost(el);
     el.focus();
-    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
-    if (setter && setter.set) setter.set.call(el, value);
-    else el.value = value;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
+    if (!setValue(el, String(value))) return { error: `No option « ${value} » in this list. It offers: ${optionsOf(el).join(", ")}` };
+    if (el.tagName === "SELECT") return { ok: true, chosen: el.selectedOptions[0].text.trim(), in: labelOf(el) };
     if (submit) {
       // Refuse to submit a form that looks like a payment form.
       if (guard && guard.blockPayments && el.form && looksLikePaymentControl(el.form)) {

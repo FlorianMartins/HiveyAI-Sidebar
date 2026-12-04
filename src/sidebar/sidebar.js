@@ -2690,7 +2690,9 @@ async function pageForThisTurn(history) {
       ? `\n[List of this page, counted and sorted by the browser: ${l.count} items.` +
         (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
         ` Titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
-      : "";
+      : page.repeated
+        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind. First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
+        : "";
     const text = `[Active page context — the tab the user is on now]\nTitle: ${page.title}\nURL: ${page.url}\n${whole.slice(0, maxChars)}\n${pageNote(whole, maxChars)}\n${listed}\n`;
     const block = buildTurn({ userText: "", untrusted: [{ kind: "web page", source: page.url || "", text }] }).messages.slice(0, -1);
     const at = Math.max(0, history.length - 1); // before the user's own message
