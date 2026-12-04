@@ -10,6 +10,10 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Les listes sont lues en entier** : sur une page où chaque produit, annonce ou article est dans son propre bloc,
+  l'assistant ne lisait que le premier et affirmait qu'il n'y avait rien d'autre (« il n'y a qu'un livre sur cette
+  page », sur une page de 19). Il lit maintenant toute la page, sauf quand une zone principale en contient l'essentiel.
+
 - **Hivey Browser : « sur ce site », « cette page », « mes onglets » parlent bien de ce qui est ouvert** : l'assistant
   lit la page et agit dans l'onglet que vous regardez, au lieu de chercher la réponse sur le web ou de travailler dans
   un autre onglet. Mesuré sur de vrais sites : 0 bonne réponse sur 7 avant cette correction.
