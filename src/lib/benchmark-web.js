@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-05";
+export const BENCHMARK_FETCHED_AT = "2026-12-07";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -281,7 +281,7 @@ export const BENCHMARK_WEB = {
       "as": "openai/gpt-5.6-sol"
     }
   },
-  "baidu/ernie-5.5-flash-preview:free": {
+  "baidu/ernie-5.5-flash-preview": {
     "webdev": {
       "elo": 1613,
       "votes": 1374,
