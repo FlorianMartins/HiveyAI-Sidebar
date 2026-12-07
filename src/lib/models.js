@@ -129,7 +129,6 @@ export const PROVIDERS = {
       ["~recursive/flint-latest:free", "Flint Latest — free"],
       ["recursive/flint-v1.1:free", "Flint 1.1 — free"],
       ["scaledown/toolcall:free", "Toolcall — free"],
-      ["baidu/ernie-5.5-flash-preview:free", "ERNIE-5.5-Flash-Preview — free"],
       ["liquid/lfm-3-1.7b:free", "LFM3-1.7B — free"],
       ["particle-ai/particle-1:free", "Particle-1 — free"],
       ["openrouter/free", "Free Models Router — free"],
