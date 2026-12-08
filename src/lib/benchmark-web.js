@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-07";
+export const BENCHMARK_FETCHED_AT = "2026-12-08";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -1492,6 +1492,7 @@ export const BENCHMARK_UNMATCHED = [
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
   "stealth/tinsel-alpha",
+  "qwen/qwen4-35b-a3b:tee",
   "minimax/minimax-m4",
   "recursive/flint-v1.1:free",
   "amazon/ergo-1.0",
@@ -1501,6 +1502,7 @@ export const BENCHMARK_UNCOVERED = [
   "upstage/solar-mini-4-5",
   "upstage/solar-pro-4-contributor",
   "xiaomi/mimo-v2.6-flash-mopd",
+  "thinkingmachines/inkling-2-mini:tee",
   "radixark/daisyrose-27b",
   "mistralai/pixtral-large-2502",
   "google/gemini-4-neon:batch",
@@ -1511,6 +1513,7 @@ export const BENCHMARK_UNCOVERED = [
   "openai/gpt-6.2-sol-pro:batch",
   "openai/gpt-6.2-sol:batch",
   "tencent/hy4-flash",
+  "inclusionai/ling-3.2-flash",
   "google/gemini-4-hydrogen:batch",
   "baidu/ernie-light-dt-1.0-intl",
   "google/gemini-4-carbon:batch",
@@ -1527,8 +1530,5 @@ export const BENCHMARK_UNCOVERED = [
   "motif-technologies/motif-3",
   "z-ai/glm-5.3-flashx-legal",
   "openai/gpt-5.6-cyber",
-  "anthropic/claude-mythos-5",
-  "anthropic/claude-mythos-5.1",
-  "particle-ai/particle-1",
-  "particle-ai/particle-1:free"
+  "anthropic/claude-mythos-5"
 ];
