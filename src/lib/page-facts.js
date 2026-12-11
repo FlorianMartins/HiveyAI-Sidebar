@@ -60,6 +60,18 @@ export function actedSince(messages) {
   return toolsSince(messages).length > 0;
 }
 
+const COUNT_WORDS = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+/** « trois fois », « 3 times », « twice »: how many times the request asks for something. 0 when it does not say. */
+export function timesAsked(question) {
+  const q = plain(question);
+  if (/\btwice\b/.test(q)) return 2;
+  const m = q.match(/\b(\d{1,2}|[a-z]+) (fois|times)\b/);
+  if (!m) return 0;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : COUNT_WORDS[m[1]] || 0;
+  return n >= 2 && n <= 20 ? n : 0;
+}
+
 /**
  * On a turn about the open page: an order (« ouvre le premier livre », « clique sur le tag ») answered
  * without a single action, or « the site does not say » given without having looked beyond the page handed
@@ -69,7 +81,10 @@ export function actedSince(messages) {
 export function unactedAnswer(question, messages, answer) {
   const used = toolsSince(messages);
   const q = plain(question);
-  if (ORDER.test(q) && used.some((n) => !READS.has(n))) return "";
+  const acts = used.filter((n) => !READS.has(n)).length;
+  const times = timesAsked(q);
+  if (times > 1 && acts && acts < times) return `you were asked to do it ${times} times and did it ${acts} time${acts > 1 ? "s" : ""}. Do the ${times - acts} missing, one call each, then answer from what the page shows`;
+  if (ORDER.test(q) && acts) return "";
   if (!ORDER.test(q) && used.length) return "";
   if (ORDER.test(q)) return "you answered without doing what was asked. Do it in the page with your tools (click_element, navigate, fill_form), then answer from the page it leads to";
   if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";

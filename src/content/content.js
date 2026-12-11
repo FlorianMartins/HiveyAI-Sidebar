@@ -237,7 +237,7 @@ function setHTML(el, html) {
       list.cheapest = { title: sorted[0].title, price: sorted[0].price };
       list.dearest = { title: sorted[sorted.length - 1].title, price: sorted[sorted.length - 1].price };
     }
-    list.note = "Counted and sorted by the browser from the page's own blocks: titles are whole, even where the page cuts them. Another page of the same list has its own.";
+    list.note = "Counted by the browser from the page's own blocks, items in the page's own order (the first item is the first on the page): titles are whole, even where the page cuts them. Another page of the same list has its own.";
     list.items = rows.map(({ amount, ...rest }) => rest);
     return { list };
   }

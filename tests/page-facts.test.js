@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountOf, countByPrice, actedSince, unactedAnswer } from "../src/lib/page-facts.js";
+import { amountOf, countByPrice, actedSince, unactedAnswer, timesAsked } from "../src/lib/page-facts.js";
 
 test("amountOf reads prices as shops write them", () => {
   assert.equal(amountOf("£13.99"), 13.99);
@@ -45,4 +45,14 @@ test("reading the page again is not doing what was ordered", () => {
   const read = { role: "assistant", content: "", tool_calls: [{ id: "2", function: { name: "read_page", arguments: "{}" } }] };
   assert.match(unactedAnswer("Ouvre le premier livre de cette page", [user("x"), read, result], "En stock."), /without doing what was asked/);
   assert.equal(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), read, result], "Le site ne le mentionne pas."), "");
+});
+
+test("« three times » done twice is sent back with what is missing", () => {
+  assert.equal(timesAsked("Clique trois fois sur Add Element"), 3);
+  assert.equal(timesAsked("click it twice"), 2);
+  assert.equal(timesAsked("Combien de fois apparaît ce mot ?"), 0);
+  assert.equal(timesAsked("une fois"), 0);
+  const twice = [user("x"), called, result, called, result];
+  assert.match(unactedAnswer("Clique trois fois sur le bouton Add Element", twice, "C'est fait."), /3 times and did it 2 times/);
+  assert.equal(unactedAnswer("Clique trois fois sur le bouton Add Element", [...twice, called, result], "C'est fait."), "");
 });

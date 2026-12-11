@@ -2688,9 +2688,9 @@ async function pageForThisTurn(history) {
     // that thinks of reading the page again (the small one answered from the text, with the site's cut titles).
     const l = page.list;
     const listed = l
-      ? `\n[List of this page, counted and sorted by the browser: ${l.count} items.` +
+      ? `\n[List of this page, counted by the browser: ${l.count} items.` +
         (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
-        ` Titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
+        ` Below, in the page's own order (1 is the first on the page); titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
       : page.repeated
         ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
