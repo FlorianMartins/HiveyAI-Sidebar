@@ -39,20 +39,27 @@ const SAYS_ABSENT = /(ne (mentionne|contient|donne|precise|indique|fournit|propo
 
 const READS = new Set(["read_page", "read_tab", "read_selection", "find_elements", "calculate", "screenshot", "extract_data"]);
 
-/** Names of the tools used since the user's last message. Provider-shaped messages, either wire format. */
+/** Names of the tools used since the user's last message, failed calls left out. Provider-shaped messages, either wire format. */
 export function toolsSince(messages) {
-  let names = [];
+  let calls = [];
+  const failed = new Set();
+  const isError = (content) => /^\s*\{\s*"error"\s*:/.test(typeof content === "string" ? content : JSON.stringify(content || ""));
   for (const m of messages || []) {
     if (!m) continue;
     const blocks = Array.isArray(m.content) ? m.content : [];
-    const isResult = m.role === "tool" || blocks.some((b) => b && b.type === "tool_result");
-    if (m.role === "user" && !isResult) names = [];
+    const results = blocks.filter((b) => b && b.type === "tool_result");
+    const isResult = m.role === "tool" || results.length > 0;
+    if (m.role === "user" && !isResult) { calls = []; failed.clear(); }
     else if (m.role === "assistant") {
-      for (const c of m.tool_calls || []) names.push((c.function && c.function.name) || c.name || "?");
-      for (const b of blocks) if (b && b.type === "tool_use") names.push(b.name || "?");
+      for (const c of m.tool_calls || []) calls.push({ id: c.id, name: (c.function && c.function.name) || c.name || "?" });
+      for (const b of blocks) if (b && b.type === "tool_use") calls.push({ id: b.id, name: b.name || "?" });
+    } else if (m.role === "tool") {
+      if (isError(m.content)) failed.add(m.tool_call_id);
+    } else {
+      for (const r of results) if (r.is_error || isError(Array.isArray(r.content) ? r.content.map((x) => x.text || "").join("") : r.content)) failed.add(r.tool_use_id);
     }
   }
-  return names;
+  return calls.filter((c) => !failed.has(c.id)).map((c) => c.name);
 }
 
 /** Did the turn use a tool since the user's last message? */
@@ -85,7 +92,8 @@ export function unactedAnswer(question, messages, answer) {
   const times = timesAsked(q);
   if (times > 1 && acts && acts < times) return `you were asked to do it ${times} times and did it ${acts} time${acts > 1 ? "s" : ""}. Do the ${times - acts} missing, one call each, then answer from what the page shows`;
   if (ORDER.test(q) && acts) return "";
-  if (!ORDER.test(q) && used.length) return "";
+  if (!ORDER.test(q) && acts) return "";
+  if (!ORDER.test(q) && used.length && !SAYS_ABSENT.test(plain(answer))) return "";
   if (ORDER.test(q)) return "you answered without doing what was asked. Do it in the page with your tools (click_element, navigate, fill_form), then answer from the page it leads to";
   if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";
   return "";

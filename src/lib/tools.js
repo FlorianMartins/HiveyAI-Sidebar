@@ -504,6 +504,22 @@ export async function executeTool(name, input, opts = {}) {
   const def = TOOLS.find((t) => t.name === name);
   if (!def) return { error: `Unknown tool: ${name}` };
 
+  // An address as the page wrote it (« catalogue/book_1/index.html », « /tag/love/ ») or a bare domain
+  // (« example.com »): made whole before anything judges it. Alone it does not parse, and what does not
+  // parse is refused as a signed-in chat site — seen on a real page, the small model then answered from
+  // the list it had instead of the page it wanted.
+  if (input && typeof input.url === "string" && input.url.trim()) {
+    try { new URL(input.url); } catch (_) {
+      const asked = input.url.trim();
+      let whole = "";
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/|$)/i.test(asked) && !/\.(html?|php|aspx?)$/i.test(asked.split("/")[0])) whole = "https://" + asked;
+      else {
+        try { const tab = await getActiveTab(); if (tab && /^https?:/.test(tab.url || "")) whole = new URL(asked, tab.url).href; } catch (_) {}
+      }
+      if (whole) input = { ...input, url: whole };
+    }
+  }
+
   // Checked BEFORE any confirmation prompt: this is not a decision to delegate to the user
   // mid-run, and asking would only train them to approve it.
   const blocked = await webChatRefusal(name, input);

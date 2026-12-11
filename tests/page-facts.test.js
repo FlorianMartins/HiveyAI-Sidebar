@@ -44,7 +44,9 @@ test("unactedAnswer objects to an order answered without acting, and to « not t
 test("reading the page again is not doing what was ordered", () => {
   const read = { role: "assistant", content: "", tool_calls: [{ id: "2", function: { name: "read_page", arguments: "{}" } }] };
   assert.match(unactedAnswer("Ouvre le premier livre de cette page", [user("x"), read, result], "En stock."), /without doing what was asked/);
-  assert.equal(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), read, result], "Le site ne le mentionne pas."), "");
+  assert.match(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), read, result], "Le site ne le mentionne pas."), /Open the link/);
+  assert.equal(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), read, result], "À Ulm, en 1879."), "");
+  assert.equal(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), called, result], "Le site ne le mentionne pas."), "");
 });
 
 test("« three times » done twice is sent back with what is missing", () => {
@@ -55,4 +57,12 @@ test("« three times » done twice is sent back with what is missing", () => {
   const twice = [user("x"), called, result, called, result];
   assert.match(unactedAnswer("Clique trois fois sur le bouton Add Element", twice, "C'est fait."), /3 times and did it 2 times/);
   assert.equal(unactedAnswer("Clique trois fois sur le bouton Add Element", [...twice, called, result], "C'est fait."), "");
+});
+
+test("a call that failed is not one of the times asked", () => {
+  const missed = { role: "tool", tool_call_id: "1", content: '{"error":"ref not found: add_element"}' };
+  const second = { role: "assistant", content: "", tool_calls: [{ id: "2", function: { name: "click_element", arguments: "{}" } }] };
+  const third = { role: "assistant", content: "", tool_calls: [{ id: "3", function: { name: "click_element", arguments: "{}" } }] };
+  const fine = (id) => ({ role: "tool", tool_call_id: id, content: '{"ok":true}' });
+  assert.match(unactedAnswer("Clique trois fois sur Add Element", [user("x"), called, missed, second, fine("2"), third, fine("3")], "Fait."), /did it 2 times/);
 });
