@@ -336,6 +336,38 @@ function waitForTabLoad(tabId, timeout = 12000) {
   });
 }
 
+// Send a tab to an address and wait for THAT page. `waitForTabLoad` alone, called just after the update,
+// found the page being left still « complete » and returned at once: the caller then read the old page, or
+// asked the results page for its player. Here the load is waited for from its start: the tab is seen
+// loading (or on another address) first, then complete. A same-page change (#anchor) never loads: a short
+// grace covers it.
+function goTo(tabId, props, timeout = 15000) {
+  return new Promise((resolve) => {
+    let done = false, started = false, before = "", timer = 0, grace = 0;
+    const finish = () => {
+      if (done) return; done = true; clearTimeout(timer); clearTimeout(grace);
+      try { browser.tabs.onUpdated.removeListener(listener); } catch (_) {}
+      resolve();
+    };
+    const listener = (id, info, tab) => {
+      if (id !== tabId) return;
+      if (info.status === "loading" || (info.url && info.url !== before) || (tab && tab.url && tab.url !== before && tab.status === "loading")) started = true;
+      if (started && info.status === "complete") finish();
+    };
+    try { browser.tabs.onUpdated.addListener(listener); } catch (_) {}
+    timer = setTimeout(finish, timeout);
+    browser.tabs.get(tabId).then((tab) => { before = (tab && tab.url) || ""; }).catch(() => {})
+      .then(() => browser.tabs.update(tabId, props))
+      .then(() => {
+        grace = setTimeout(() => {
+          if (started) return;
+          browser.tabs.get(tabId).then((tab) => { if (!tab || tab.status === "complete") finish(); else started = true; }).catch(finish);
+        }, 2500);
+      })
+      .catch(finish);
+  });
+}
+
 // Robust, model-independent "play media" orchestration. From ANY starting page:
 //   • optional `query` → navigate to YouTube search results,
 //   • the content script returns the first result's watchUrl → real navigation to it,
@@ -377,8 +409,7 @@ async function playMedia(query) {
     // (official soundtracks, full versions…), not just the most-viewed — the agent refines the
     // query itself when it wants a specific quality.
     const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(query);
-    await browser.tabs.update(tab.id, { url });
-    await waitForTabLoad(tab.id);
+    await goTo(tab.id, { url });
     res = await poll((r) => r.watchUrl || r.playing);
   }
 
@@ -387,9 +418,19 @@ async function playMedia(query) {
   if (res && res.watchUrl) {
     const opened = res.watchUrl;
     const watch = res.watchUrl + (res.watchUrl.includes("?") ? "&" : "?") + "autoplay=1";
-    await browser.tabs.update(tab.id, { url: watch });
-    await waitForTabLoad(tab.id);
-    res = await poll((r) => r.ok || r.playing);
+    // One time in three the tab was still on the results after this, and « found first video » was all the
+    // turn had to show: the navigation asked for while the results page was settling did not take. It is
+    // asked again until the tab has left the results, and what is handed back is never the bare address.
+    const left = async () => { try { return (await browser.tabs.get(tab.id)).url !== here2; } catch (_) { return true; } };
+    let here2 = "";
+    try { here2 = (await browser.tabs.get(tab.id)).url || ""; } catch (_) {}
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await goTo(tab.id, { url: watch });
+      res = await poll((r) => r.ok || r.playing);
+      if ((res && (res.ok || res.playing || res.soundButton)) || (await left())) break;
+      await delay(800);
+    }
+    if (res && res.watchUrl && !(await left())) throw new Error("The video's page did not open (the tab stayed on the results). Try again, or navigate to " + opened);
     if (query) lastPlay = { query, url: opened.split("&")[0] };
   }
   if (!res) throw new Error(query
@@ -587,8 +628,7 @@ export async function executeTool(name, input, opts = {}) {
         // The agent works inside its ONE dedicated tab — reuse it (navigate) instead of
         // spawning new tabs, so the user can keep browsing / run other agent tasks elsewhere.
         const tab = await getActiveTab();
-        await browser.tabs.update(tab.id, { url: input.url, ...(input.active === true ? { active: true } : {}) });
-        await waitForTabLoad(tab.id);
+        await goTo(tab.id, { url: input.url, ...(input.active === true ? { active: true } : {}) });
         return await thenPage({ ok: true, tabId: tab.id, reusedTab: true });
       }
       case "check_links": {
@@ -634,8 +674,7 @@ export async function executeTool(name, input, opts = {}) {
         // An address made up from a name (« /categories/poetry/ ») is a 404, and the small model then said
         // the site had no such category. The page it left had the link: back to it, with the links that match.
         const from = observe ? await sendToTab(tab.id, { type: "find_elements", query: "" }).catch(() => null) : null;
-        await browser.tabs.update(tab.id, { url: input.url });
-        await waitForTabLoad(tab.id); // resolve only once the page has actually loaded
+        await goTo(tab.id, { url: input.url });
         const res = await thenPage({ ok: true });
         const links = ((from && from.elements) || []).filter((e) => e.href);
         // Only for an address the page did not give: one of its own links that leads nowhere is the site's
@@ -646,8 +685,7 @@ export async function executeTool(name, input, opts = {}) {
         if (observe && links.length && !given.has(asked) && looksNotFound(res) && tab.url && /^https?:/.test(tab.url)) {
           const words = String(input.url || "").toLowerCase().replace(/^https?:\/\/[^/]+/, "").split(/[^a-z0-9À-ɏ]+/).filter((w) => w.length >= 4 && !/^(index|html|page|category|categories|catalogue|books)$/.test(w));
           const matching = links.filter((e) => words.some((w) => `${e.text} ${e.href}`.toLowerCase().includes(w))).slice(0, 8).map((e) => { let href = e.href; try { href = new URL(e.href, tab.url).href; } catch (_) {} return { text: e.text, href }; });
-          await browser.tabs.update(tab.id, { url: tab.url });
-          await waitForTabLoad(tab.id);
+          await goTo(tab.id, { url: tab.url });
           return { error: `That address does not exist (the site answered « not found »). You are back on ${tab.url}. Do not make addresses up: navigate to a link the page gives.`, ...(matching.length ? { links_of_the_page_that_match: matching } : {}) };
         }
         return res;
