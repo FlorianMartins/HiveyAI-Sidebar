@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountOf, countByPrice } from "../src/lib/page-facts.js";
+import { amountOf, countByPrice, actedSince, unactedAnswer } from "../src/lib/page-facts.js";
 
 test("amountOf reads prices as shops write them", () => {
   assert.equal(amountOf("£13.99"), 13.99);
@@ -22,4 +22,21 @@ test("countByPrice says nothing when no limit is asked or no list was read", () 
   assert.equal(countByPrice("Quel est le moins cher ?", list), "");
   assert.equal(countByPrice("moins de 20 £ ?", null), "");
   assert.equal(countByPrice("moins de 20 £ ?", { items: [{ title: "A" }] }), "");
+});
+
+const user = (s) => ({ role: "user", content: s });
+const called = { role: "assistant", content: "", tool_calls: [{ id: "1", function: { name: "click_element", arguments: "{}" } }] };
+const result = { role: "tool", tool_call_id: "1", content: "{}" };
+
+test("actedSince looks at the turn in progress only, in both wire formats", () => {
+  assert.equal(actedSince([user("a"), called, result, { role: "assistant", content: "done" }, user("b")]), false);
+  assert.equal(actedSince([user("b"), called, result]), true);
+  assert.equal(actedSince([user("b"), { role: "assistant", content: [{ type: "tool_use", id: "1", name: "navigate", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "1", content: "{}" }] }]), true);
+});
+
+test("unactedAnswer objects to an order answered without acting, and to « not there » without looking", () => {
+  assert.match(unactedAnswer("Ouvre le premier livre de cette page : combien en stock ?", [user("x")], "Il est en stock."), /without doing what was asked/);
+  assert.match(unactedAnswer("D'après ce site, où est né Einstein ?", [user("x")], "Ce site ne mentionne pas où il est né."), /Open the link/);
+  assert.equal(unactedAnswer("Ouvre le premier livre", [user("x"), called, result], "22 exemplaires."), "");
+  assert.equal(unactedAnswer("Quel est le prix de ce livre ?", [user("x")], "51,77 £."), "");
 });

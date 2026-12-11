@@ -15,7 +15,7 @@ import { reasoningMenu } from "../lib/reasoning.js";
 import { runChatTurn, replyLanguageOf } from "../lib/conversation.js";
 import { Vault, privacyClass } from "../lib/privacy.js";
 import { newTurnId, tagTurn, setTurnState, removeTurn } from "../lib/context-control.js";
-import { countByPrice } from "../lib/page-facts.js";
+import { countByPrice, unactedAnswer } from "../lib/page-facts.js";
 import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW } from "../lib/conversation.js";
 import { costOf, formatUsd, formatTokens, priceOf } from "../lib/cost.js";
 import { vendorSlug, vendorIcon } from "../lib/vendor-icon.js";
@@ -9717,6 +9717,10 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
           if (agentActs) agentActs.end({ name: "verify" }, { ok: pass, error: pass ? null : "needs another pass" });
           return { pass, reason: o.replace(/^\s*fail:?\s*/i, "").slice(0, 300) };
         } catch (_) { return { pass: true }; } // never block the agent on a verifier hiccup
+      } : (agentMode && leanLocalTools() && aboutThisPage(text)) ? async (hist, claimed) => {
+        // The local model, on a turn about the open page: checked by code (page-facts.js), no second model.
+        const why = unactedAnswer(text, hist, claimed);
+        return why ? { pass: false, reason: why } : { pass: true };
       } : null,
     });
     // 🐝 Hivey Free auto-rotation: free OpenRouter endpoints fail a LOT (rate limits, no

@@ -33,3 +33,33 @@ export function countByPrice(question, list) {
   const range = under && over ? `more than ${over[1]} and less than ${under[1]}` : under ? `less than ${under[1]}` : `more than ${over[1]}`;
   return `[Counted by the browser: ${kept.length} of the ${priced.length} priced items of this page cost ${range}${kept.length ? `: ${kept.slice(0, 40).map((it) => `${it.title} (${it.price})`).join("; ")}` : ""}.]`;
 }
+
+const ORDER = /(^|[\s,;:.!?«"'])(ouvre|ouvrez|clique|cliquez|va a|va sur|va dans|allez|avance|cherche|recherche|choisis|coche|decoche|saisis|remplis|connecte|open|click|go to|search for|choose|tick|untick|fill|log ?in|sign ?in)/;
+const SAYS_ABSENT = /(ne (mentionne|contient|donne|precise|indique|fournit|propose) pas|n'(est|a|apparait) pas|aucune? (information|mention|donnee|detail)|pas (d'|de )(information|mention|detail)|n'est pas precise|does ?n[o']t (mention|say|give|contain|provide)|no (information|mention|details?)|not (mentioned|specified|given|stated))/;
+
+/** Did the turn use a tool since the user's last message? Provider-shaped messages, either wire format. */
+export function actedSince(messages) {
+  let acted = false;
+  for (const m of messages || []) {
+    if (!m) continue;
+    const blocks = Array.isArray(m.content) ? m.content : [];
+    const isResult = m.role === "tool" || blocks.some((b) => b && b.type === "tool_result");
+    if (m.role === "user" && !isResult) acted = false;
+    else if (isResult || (m.role === "assistant" && (m.tool_calls?.length || blocks.some((b) => b && b.type === "tool_use")))) acted = true;
+  }
+  return acted;
+}
+
+/**
+ * On a turn about the open page: an order (« ouvre le premier livre », « clique sur le tag ») answered
+ * without a single action, or « the site does not say » given without having looked beyond the page handed
+ * at the start. Returns what to tell the model, or "" when the answer may stand. Code, not a second model:
+ * it costs nothing and cannot be talked round.
+ */
+export function unactedAnswer(question, messages, answer) {
+  if (actedSince(messages)) return "";
+  const q = plain(question);
+  if (ORDER.test(q)) return "you answered without doing what was asked. Do it in the page with your tools (click_element, navigate, fill_form), then answer from the page it leads to";
+  if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";
+  return "";
+}
