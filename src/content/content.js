@@ -261,13 +261,28 @@ function setHTML(el, html) {
         if (texts.filter((s) => s.length >= 40).length < items.length * 0.8) continue;
         const size = texts.reduce((n, s) => n + s.length, 0);
         if (size < whole * 0.5) continue;
-        // Seen on a real page: 250 countries laid out in 87 rows of three. The rows hold the same text as
-        // the countries, came first and won: « 87 blocks », and the highest population given to the first
-        // country of the row that held it. With the same text, the finer blocks are the page's items.
-        if (!best || size > best.size || (size >= best.size * 0.9 && texts.length > best.texts.length)) best = { texts, size };
+        if (!best || size > best.size) best = { items, texts, size };
       }
     }
     if (!best) return {};
+    // Seen on a real page: 250 countries laid out in 84 rows of three. The rows were the repeated blocks:
+    // « 84 blocks », and the highest population given to the first country of the row that held it. When
+    // the blocks all hold the same kind of smaller block, and those carry the text, the smaller are the items.
+    const keyOf = (el) => el.tagName + "." + (el.className && typeof el.className === "string" ? el.className.trim().split(/\s+/).sort().join(".") : "");
+    for (let depth = 0; depth < 3; depth++) {
+      const counts = new Map();
+      for (const el of best.items) for (const k of new Set([...el.children].filter(isVisible).map(keyOf))) counts.set(k, (counts.get(k) || 0) + 1);
+      const key = [...counts.entries()].filter(([, n]) => n >= best.items.length * 0.8).map(([k]) => k)
+        .find((k) => best.items.some((el) => [...el.children].filter((c) => keyOf(c) === k).length >= 2));
+      if (!key) break;
+      const inner = best.items.flatMap((el) => [...el.children].filter((c) => isVisible(c) && keyOf(c) === key));
+      const texts = inner.map((el) => (el.innerText || "").replace(/\s+/g, " ").trim());
+      const size = texts.reduce((n, s) => n + s.length, 0);
+      // Blocks, not the paragraphs of an article: a container tag, each a real piece of text.
+      if (!/^(DIV|LI|ARTICLE|SECTION|TR)\./.test(key) || texts.filter((s) => s.length >= 40).length < inner.length * 0.8) break;
+      if (inner.length <= best.items.length || size < best.size * 0.9) break;
+      best = { items: inner, texts, size };
+    }
     const fields = new Map();
     best.texts.forEach((s, i) => {
       for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d \u00a0\u202f.,]*)(?=\s|$)/gu)) {

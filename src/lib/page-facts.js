@@ -90,7 +90,7 @@ export function unactedAnswer(question, messages, answer) {
   const q = plain(question);
   const acts = used.filter((n) => !READS.has(n)).length;
   const times = timesAsked(q);
-  if (times > 1 && acts && acts < times) return `you were asked to do it ${times} times and did it ${acts} time${acts > 1 ? "s" : ""}. Do the ${times - acts} missing, one call each, then answer from what the page shows`;
+  if (times > 1 && acts && acts < times) return `you were asked to do it ${times} times and did it ${acts} time${acts > 1 ? "s" : ""}. Do it exactly ${times - acts} more time${times - acts > 1 ? "s" : ""}, no more (${times} in all, not ${times} again), then answer from what the page shows`;
   if (ORDER.test(q) && acts) return "";
   if (!ORDER.test(q) && acts) return "";
   if (!ORDER.test(q) && used.length && !SAYS_ABSENT.test(plain(answer))) return "";
