@@ -40,3 +40,9 @@ test("unactedAnswer objects to an order answered without acting, and to « not t
   assert.equal(unactedAnswer("Ouvre le premier livre", [user("x"), called, result], "22 exemplaires."), "");
   assert.equal(unactedAnswer("Quel est le prix de ce livre ?", [user("x")], "51,77 £."), "");
 });
+
+test("reading the page again is not doing what was ordered", () => {
+  const read = { role: "assistant", content: "", tool_calls: [{ id: "2", function: { name: "read_page", arguments: "{}" } }] };
+  assert.match(unactedAnswer("Ouvre le premier livre de cette page", [user("x"), read, result], "En stock."), /without doing what was asked/);
+  assert.equal(unactedAnswer("Où est né Einstein d'après ce site ?", [user("x"), read, result], "Le site ne le mentionne pas."), "");
+});

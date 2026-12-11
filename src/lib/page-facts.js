@@ -37,17 +37,27 @@ export function countByPrice(question, list) {
 const ORDER = /(^|[\s,;:.!?«"'])(ouvre|ouvrez|clique|cliquez|va a|va sur|va dans|allez|avance|cherche|recherche|choisis|coche|decoche|saisis|remplis|connecte|open|click|go to|search for|choose|tick|untick|fill|log ?in|sign ?in)/;
 const SAYS_ABSENT = /(ne (mentionne|contient|donne|precise|indique|fournit|propose) pas|n'(est|a|apparait) pas|aucune? (information|mention|donnee|detail)|pas (d'|de )(information|mention|detail)|n'est pas precise|does ?n[o']t (mention|say|give|contain|provide)|no (information|mention|details?)|not (mentioned|specified|given|stated))/;
 
-/** Did the turn use a tool since the user's last message? Provider-shaped messages, either wire format. */
-export function actedSince(messages) {
-  let acted = false;
+const READS = new Set(["read_page", "read_tab", "read_selection", "find_elements", "calculate", "screenshot", "extract_data"]);
+
+/** Names of the tools used since the user's last message. Provider-shaped messages, either wire format. */
+export function toolsSince(messages) {
+  let names = [];
   for (const m of messages || []) {
     if (!m) continue;
     const blocks = Array.isArray(m.content) ? m.content : [];
     const isResult = m.role === "tool" || blocks.some((b) => b && b.type === "tool_result");
-    if (m.role === "user" && !isResult) acted = false;
-    else if (isResult || (m.role === "assistant" && (m.tool_calls?.length || blocks.some((b) => b && b.type === "tool_use")))) acted = true;
+    if (m.role === "user" && !isResult) names = [];
+    else if (m.role === "assistant") {
+      for (const c of m.tool_calls || []) names.push((c.function && c.function.name) || c.name || "?");
+      for (const b of blocks) if (b && b.type === "tool_use") names.push(b.name || "?");
+    }
   }
-  return acted;
+  return names;
+}
+
+/** Did the turn use a tool since the user's last message? */
+export function actedSince(messages) {
+  return toolsSince(messages).length > 0;
 }
 
 /**
@@ -57,8 +67,10 @@ export function actedSince(messages) {
  * it costs nothing and cannot be talked round.
  */
 export function unactedAnswer(question, messages, answer) {
-  if (actedSince(messages)) return "";
+  const used = toolsSince(messages);
   const q = plain(question);
+  if (ORDER.test(q) && used.some((n) => !READS.has(n))) return "";
+  if (!ORDER.test(q) && used.length) return "";
   if (ORDER.test(q)) return "you answered without doing what was asked. Do it in the page with your tools (click_element, navigate, fill_form), then answer from the page it leads to";
   if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";
   return "";

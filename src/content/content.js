@@ -261,7 +261,10 @@ function setHTML(el, html) {
         if (texts.filter((s) => s.length >= 40).length < items.length * 0.8) continue;
         const size = texts.reduce((n, s) => n + s.length, 0);
         if (size < whole * 0.5) continue;
-        if (!best || size > best.size) best = { texts, size };
+        // Seen on a real page: 250 countries laid out in 87 rows of three. The rows hold the same text as
+        // the countries, came first and won: « 87 blocks », and the highest population given to the first
+        // country of the row that held it. With the same text, the finer blocks are the page's items.
+        if (!best || size > best.size || (size >= best.size * 0.9 && texts.length > best.texts.length)) best = { texts, size };
       }
     }
     if (!best) return {};
