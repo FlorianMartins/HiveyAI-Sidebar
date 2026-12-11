@@ -35,7 +35,7 @@ export function countByPrice(question, list) {
 }
 
 const ORDER = /(^|[\s,;:.!?«"'])(ouvre|ouvrez|clique|cliquez|va a|va sur|va dans|allez|avance|cherche|recherche|choisis|coche|decoche|saisis|remplis|connecte|open|click|go to|search for|choose|tick|untick|fill|log ?in|sign ?in)/;
-const SAYS_ABSENT = /(ne (mentionne|contient|donne|precise|indique|fournit|propose) pas|n'(est|a|apparait) pas|aucune? (information|mention|donnee|detail)|pas (d'|de )(information|mention|detail)|n'est pas precise|does ?n[o']t (mention|say|give|contain|provide)|no (information|mention|details?)|not (mentioned|specified|given|stated))/;
+const SAYS_ABSENT = /(ne (?:le |la |les |l'|en |nous |vous )?(mentionne|contient|donne|precise|indique|fournit|propose) pas|n'(est|a|apparait) pas|aucune? (information|mention|donnee|detail)|pas (d'|de )(information|mention|detail)|n'est pas precise|does ?n[o']t (mention|say|give|contain|provide)|no (information|mention|details?)|not (mentioned|specified|given|stated))/;
 
 const READS = new Set(["read_page", "read_tab", "read_selection", "find_elements", "calculate", "screenshot", "extract_data"]);
 
