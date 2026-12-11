@@ -9709,7 +9709,7 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
           if (agentActs) agentActs.start({ name: "verify", input: {} });
           const page = await executeTool("read_page", {}, {}).catch(() => null);
           const vSys = "You are a STRICT independent verifier for a browser agent. Given the user's TASK, the agent's CLAIMED result and the CURRENT page, decide if the task is GENUINELY accomplished (not merely claimed). Reply EXACTLY 'PASS' when truly done, otherwise 'FAIL: <one short line — what is missing / what to do next>'. Never accept unverified success.";
-          const vUsr = "TASK:\n" + text + "\n\nAGENT CLAIM:\n" + (claimed || "(none)") +
+          const vUsr = "TASK:\n" + String(displayText || "") + "\n\nAGENT CLAIM:\n" + (claimed || "(none)") +
             "\n\nCURRENT PAGE:\n" + (page ? ((page.title || "") + " — " + (page.url || "") + "\n" + String(page.text || "").slice(0, 2500)) : "(unavailable)");
           const r = await provider.runTurn({ system: vSys, history: [{ role: "user", content: vUsr }], tools: [], onText: null, onThink: null, signal: abortController.signal });
           const o = ((r && r.text) || "").trim();
@@ -9717,9 +9717,9 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
           if (agentActs) agentActs.end({ name: "verify" }, { ok: pass, error: pass ? null : "needs another pass" });
           return { pass, reason: o.replace(/^\s*fail:?\s*/i, "").slice(0, 300) };
         } catch (_) { return { pass: true }; } // never block the agent on a verifier hiccup
-      } : (agentMode && leanLocalTools() && aboutThisPage(text)) ? async (hist, claimed) => {
+      } : (agentMode && leanLocalTools() && aboutThisPage(String(displayText || ""))) ? async (hist, claimed) => {
         // The local model, on a turn about the open page: checked by code (page-facts.js), no second model.
-        const why = unactedAnswer(text, hist, claimed);
+        const why = unactedAnswer(String(displayText || ""), hist, claimed);
         return why ? { pass: false, reason: why } : { pass: true };
       } : null,
     });
