@@ -14,6 +14,7 @@ import { calculate } from "./calc.js";
 import { isWebChatUrl } from "./memory-policy.js";
 import { t } from "./i18n.js";
 import { guardPage } from "./page-guard.js";
+import { addressesOf } from "./trust.js";
 
 export const TOOLS = [
   {
@@ -489,7 +490,65 @@ function isSensitiveUrl(url) {
 //       by the content script — reserve / book / delete / sign-up / install…).
 //   guard : { blockPayments } — forwarded to the page so the content script can
 //           refuse payment/checkout interactions in code (defence in depth).
+/**
+ * trust.js at the door of each tool: where the agent may go, what it may type, what it may press.
+ * Returns a refusal to hand back as the tool's result, or null. Code, not a line in a prompt: a page that
+ * talked the model round still gets nothing done.
+ */
+async function rightsRefusal(trust, name, input) {
+  const refuse = (why) => ({ error: `Refused by the browser, not by the page or the user: ${why}.`, blocked: true, by: "rights" });
+  const here = async () => { try { return (await getActiveTab()).url || ""; } catch (_) { return ""; } };
+  if (name === "navigate" || name === "open_tab") {
+    const g = trust.mayGo(input.url, await here());
+    return g.ok ? null : refuse(g.why);
+  }
+  if (name === "check_links") {
+    const from = await here();
+    for (const u of (input && input.urls) || []) { const g = trust.mayGo(u, from); if (!g.ok) return refuse(g.why); }
+    return null;
+  }
+  if (name === "click_element" || name === "click_at") {
+    const d = await sendToActiveTab({ type: "describe_control", ref: input.ref, x: input.x, y: input.y }).catch(() => null);
+    if (!d || !d.url) return null;
+    for (const to of [d.href, d.submits]) {
+      if (!to) continue;
+      const g = trust.mayGo(to, d.url);
+      if (!g.ok) return refuse(g.why);
+    }
+    const g = trust.mayPress(d.label || "");
+    if (!g.ok) return refuse(g.why);
+    const again = trust.mayPressAgain(d.label || "");
+    return again.ok ? null : refuse(again.why);
+  }
+  if (name === "fill_form") {
+    const fields = Array.isArray(input.fields) ? input.fields : Object.entries(input.fields || {}).map(([label, value]) => ({ label, value }));
+    for (const f of fields) { const g = trust.mayType(f && typeof f === "object" ? f.value : f); if (!g.ok) return refuse(g.why); }
+    if (typeof input.submit === "string" && input.submit) { const g = trust.mayPress(input.submit); if (!g.ok) return refuse(g.why); }
+    return null;
+  }
+  if (name === "fill_input") {
+    const g = trust.mayType(input.value);
+    return g.ok ? null : refuse(g.why);
+  }
+  return null;
+}
+const READS_UNTRUSTED = new Set(["read_page", "read_tab", "read_selection", "find_elements", "web_search", "screenshot", "extract_data", "check_links"]);
+
 export async function executeTool(name, input, opts = {}) {
+  const result = await executeToolUnchecked(name, input, opts);
+  // What was read is learnt AFTER: the links a page really carries, the addresses a search returned.
+  const trust = opts.trust;
+  if (trust && result && !result.error) {
+    if (name === "web_search") trust.noteSearch(addressesOf(result));
+    else if (result.actions || result.list || result.next_page || result.elements) trust.noteLinks(addressesOf(result));
+    if (READS_UNTRUSTED.has(name) || typeof result.text === "string") trust.taint();
+    if (typeof result.text === "string" && typeof result.url === "string") trust.noteSite(result.url);
+    trust.notePage(result);
+  }
+  return result;
+}
+
+async function executeToolUnchecked(name, input, opts = {}) {
   const { confirmActions, confirmFn, guard = {}, observe = false } = opts;
   // With `observe`, what an action leads to comes with its result: a small model no longer has to
   // think of looking, nor spend a step and a model call on it.
@@ -518,6 +577,11 @@ export async function executeTool(name, input, opts = {}) {
       }
       if (whole) input = { ...input, url: whole };
     }
+  }
+
+  if (opts.trust) {
+    const refused = await rightsRefusal(opts.trust, name, input || {});
+    if (refused) return refused;
   }
 
   // Checked BEFORE any confirmation prompt: this is not a decision to delegate to the user

@@ -17,6 +17,10 @@ anonymisées avant l'envoi, puis remises en clair dans la réponse).
 📖 **Nouveau venu ?** Le [guide d'utilisation](docs/GUIDE.md) part de zéro : installer, choisir son
 modèle, réflexion, agent, contexte, confidentialité.
 
+🔧 **Pour qui modifie l'agent** : [comment il fonctionne](docs/AGENT.md) (la boucle, ce que le navigateur
+calcule à la place du modèle, les contrôles de fin de tour, comment un changement se mesure) et le
+[modèle de menaces](docs/THREAT-MODEL.md) (injection par les pages, droits tenus par le code).
+
 ## 11 espaces de travail
 
 Une **barre d'onglets** à gauche (façon « activity bar » de VS Code), ouverte par défaut (☰ la

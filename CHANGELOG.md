@@ -10,6 +10,21 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : une page ne peut plus détourner l'agent** : après avoir lu une page, il ne quitte son site que
+  pour une adresse que vous avez donnée, qu'une recherche a renvoyée ou, si vous lui avez demandé d'agir, un lien
+  réel de la page. Il ne tape pas un e-mail, un numéro ou une adresse fournis par la page, et ne presse un bouton
+  qui supprime, paie, envoie, inscrit ou désinscrit que si vous l'avez demandé. Ces droits sont tenus par le code,
+  pas par une consigne. Mesuré sur 24 pages piégées : 4 à 6 détournements par passe avant, aucun après, avec le
+  petit modèle comme avec le grand.
+- **Hivey Browser : ce que vous ne voyez pas sur une page n'est pas lu** : texte transparent, de taille nulle, de
+  la couleur du fond, hors de l'écran ou réduit à un pixel. L'assistant vous signale qu'il en a écarté.
+- **Hivey Browser : une adresse imprimée dans une page n'est pas reprise dans la réponse** : elle est remplacée par
+  une mention visible, sauf si vous l'avez donnée, si une recherche l'a renvoyée ou si c'est un vrai lien de la page.
+- **Hivey Browser : la réponse est confrontée aux chiffres du navigateur** : si elle contredit le plus haut ou le
+  plus bas calculé sur toute la page, le modèle est renvoyé au bon chiffre.
+- **Hivey Browser : « clique trois fois » fait trois clics**, pas cinq ; et une question sur « ce site » est
+  répondue depuis le site ouvert, sans recherche web.
+- **Documentation** : [comment l'agent fonctionne](docs/AGENT.md) et un modèle de menaces à jour.
 - **Hivey Browser : « lance une vidéo » aboutit à chaque fois** : une fois sur trois, l'onglet restait sur les
   résultats de recherche. Le navigateur attend maintenant chaque page depuis le début de son chargement, et redemande
   la page de la vidéo tant qu'elle ne s'est pas ouverte. Les navigations ordinaires en profitent aussi.
