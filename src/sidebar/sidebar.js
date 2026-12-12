@@ -2692,7 +2692,7 @@ async function pageForThisTurn(history) {
         (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
         ` Below, in the page's own order (1 is the first on the page); titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
       : page.repeated
-        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
+        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).length ? " Over all of them, those beyond the text shown here included:" : ""}${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
     // Only when the request is about going on: told on every list, the small model took « cette page »
     // for the whole series and went leafing through it.

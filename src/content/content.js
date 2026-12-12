@@ -299,7 +299,8 @@ function setHTML(el, html) {
       return { field: name, highest: `${hi.shown} (${head(hi.i)})`, lowest: `${lo.shown} (${head(lo.i)})` };
     });
     return { repeated: { count: best.texts.length, ...(numbers.length ? { numbers } : {}), first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
-      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
+      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own. " +
+        "Highest and lowest are worked out over ALL the blocks, those beyond the text you are shown included: the text is cut, these are not. Use them as they are." } };
   }
 
   // « Page 2 », « la suite »: the small model looked for the link, clicked another, or made an address up
