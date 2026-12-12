@@ -33,9 +33,11 @@ const WORDS = {
   fr: ["le", "la", "les", "des", "une", "est", "et", "pour", "que", "qui", "dans", "pas", "sur", "avec", "tu", "vous", "je", "il", "ce", "cette", "mais", "fais", "peux", "plait", "plaît", "merci", "quoi", "comment", "pourquoi", "du", "au", "aux", "ne", "on", "nous",
     // A request of three words has none of the words above (« Résume cette page », « Ouvre le premier livre »,
     // « Combien de pays ? ») and took the interface's language: an English answer on an English system.
-    "combien", "quel", "quelle", "quels", "quelles", "où", "deux", "trois", "moi", "premier", "première", "dernier", "dernière",
-    "résume", "ouvre", "clique", "cherche", "trouve", "montre", "explique", "traduis", "donne", "dis", "mets", "lance", "remplis", "saisis", "coche",
-    "prix", "livre", "pays", "aujourd'hui", "d'après", "selon", "avant", "après", "depuis", "entre", "ici", "voici", "aussi", "très", "tout", "tous", "mon", "ma", "mes", "ton", "ta", "son", "sa", "ses"],
+    // Only words that are not also Spanish, Portuguese, Italian or English (no « son », « mes », « entre »,
+    // « livre », « explique », « clique », « premier », « pays »).
+    "combien", "quel", "quelle", "quels", "quelles", "où", "deux", "trois", "fois", "moi", "première", "dernière",
+    "résume", "ouvre", "cherche", "trouve", "montre", "traduis", "remplis", "saisis", "coche",
+    "aujourd'hui", "d'après", "selon", "depuis", "ici", "voici", "aussi", "très", "tous"],
   // Only words that are NOT also everyday French or English (no `de`, `il`, `es`, `do`, `no`, `is`…):
   // a French question full of « de » must never read as Dutch.
   es: ["el", "los", "las", "una", "y", "para", "qué", "con", "por", "puedes", "favor", "gracias", "cómo", "como", "del", "esto", "este", "esta", "hay", "pero", "muy", "también", "porque", "cuando"],
