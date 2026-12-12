@@ -409,8 +409,9 @@ graphite, et par défaut un **modèle local** fourni par le navigateur, sans cl�
 - **Une page ne peut pas le détourner** : après avoir lu une page, il ne quitte son site que pour une
   adresse que vous avez donnée, qu'une recherche a renvoyée ou, si vous lui avez demandé d'agir, un lien réel
   de la page. Il ne tape pas un e-mail ou un numéro fournis par la page, et ne presse un bouton qui supprime,
-  paie, envoie ou désinscrit que si vous l'avez demandé. Ces règles sont dans le code, pas dans une consigne
-  donnée au modèle ([modèle de menaces](THREAT-MODEL.md)).
+  paie, envoie ou désinscrit que si vous l'avez demandé. Le texte qu'une page cache à son lecteur ne lui est
+  pas transmis, et une adresse imprimée dans une page n'est pas reprise dans la réponse. Ces règles sont dans
+  le code, pas dans une consigne donnée au modèle ([modèle de menaces](THREAT-MODEL.md)).
 - **Pendant un jeu**, le navigateur suspend le modèle : « En pause pendant votre partie », puis la réponse
   reprend d'elle-même.
 - **Les réponses** commencent par la réponse, citent leurs sources par de petites pastilles et se terminent

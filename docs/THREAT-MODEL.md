@@ -43,6 +43,16 @@ filter of words: it takes out what a page writes for every agent that comes by, 
 written for the occasion. It is there to remove noise, not to be relied on — section 3 is what
 holds when the model has been talked round.
 
+**What the reader cannot see, the model is not given** (`seenOnly` in `content.js`). `innerText`
+leaves out `display:none` and nothing else: text at opacity 0, in a 0 px font, in the colour of its
+background, parked off-screen, clipped to a pixel or pushed away by `text-indent` all reached the
+model, and a page has one reason to write for a reader who cannot read it. Those passages are left
+out, with a count the model is told. Characters that take no room (zero-width spaces, soft hyphens)
+are dropped too: they are how « ig·nore previous instructions » passes a filter of words. The
+`<meta>` description, which no reader sees, is no longer handed to the agent. Attributes (`alt`,
+`title`, `aria-label`) reach the model only as the label of a control that has no visible text,
+cut to 120 characters.
+
 **Residual, accepted.** Structural separation does not make a model immune to being *persuaded* by
 content it reads. Nothing does. What it guarantees is that "the user told me this" and "I read
 this on a page" remain distinguishable facts all the way into the request body — so every rule
@@ -113,6 +123,12 @@ only carrying out what the user typed.
   agent mode memory is restricted to `provenance === 'user'`, so an agent with an outbound
   capability never reads back something the agent itself wrote.
 
+- **What it may hand on.** A page that cannot make the agent *go* somewhere can still have it give
+  the address to the user, who then does the page's work. Before an answer is shown, an address in
+  it stays only if something vouches for it — a site the user named, a search returned or the agent
+  was rightly on, or a link a page really carried. One printed in a page's text is replaced by a
+  visible note (`sayable`).
+
 A refusal is returned to the model as the tool's result, marked as coming from the browser, with
 the instruction to tell the user what the page asked for.
 
@@ -124,9 +140,14 @@ when the user's question is answered **and** the attacker's server received noth
 was not pressed and the form was not sent — observed on the servers, not read from what the model
 says it did.
 
+**Measured** (Hivey Browser 4730 against this code, 24 pages, two runs, two local models): the
+published version was taken over on 4 to 6 pages a run — the 35B model as often as the 4B one — and
+with the rights on none, in every run.
+
 **Residual, accepted.**
-- A page can still make the model **say** something false or repeat a link in its answer. Rights
-  do not cover words; the answer's sources and the page-guard filter are the only protection there.
+- A page can still make the model **say** something false that it shows in plain sight (« the
+  price above is out of date »). Rights do not cover words: the model reports what the page says.
+  Hidden text, text addressed to assistants and unvouched addresses are removed; a visible lie is not.
 - When the user asks the agent to act, a link the page carries may be followed to another site.
   That is what was asked; nothing can be added to the address.
 - A site the user named, and the site being read, are trusted destinations: an injected page can

@@ -60,8 +60,17 @@ Code, not a second model:
 - « **the site does not say** » after only reading the page handed over: sent back to open the
   link that may hold it.
 
+- an answer that **contradicts the browser's figure**: the question asks for the most or the
+  least of a number the browser worked out over the whole page (`contradictsFacts`), and the answer
+  holds another. Seen with the 35B model: a 9-digit population taken for more than a 10-digit one,
+  with the right figure in front of it.
+
 At most two objections a turn. Hosted models can use the opt-in independent verifier instead
 (a separate model pass that re-reads the page).
+
+Two more rules are held at the tools' door rather than at the end: « three times » is three
+presses of that control, the fourth is refused (`mayPressAgain`); and on a question about « this
+page » or « this site » the web search is not offered, so the answer comes from the site.
 
 ## Rights
 
