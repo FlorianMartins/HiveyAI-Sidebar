@@ -15,7 +15,7 @@ import { reasoningMenu } from "../lib/reasoning.js";
 import { runChatTurn, replyLanguageOf } from "../lib/conversation.js";
 import { Vault, privacyClass } from "../lib/privacy.js";
 import { newTurnId, tagTurn, setTurnState, removeTurn } from "../lib/context-control.js";
-import { countByPrice } from "../lib/page-facts.js";
+import { countByPrice, unactedAnswer } from "../lib/page-facts.js";
 import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW } from "../lib/conversation.js";
 import { costOf, formatUsd, formatTokens, priceOf } from "../lib/cost.js";
 import { vendorSlug, vendorIcon } from "../lib/vendor-icon.js";
@@ -2688,11 +2688,11 @@ async function pageForThisTurn(history) {
     // that thinks of reading the page again (the small one answered from the text, with the site's cut titles).
     const l = page.list;
     const listed = l
-      ? `\n[List of this page, counted and sorted by the browser: ${l.count} items.` +
+      ? `\n[List of this page, counted by the browser: ${l.count} items.` +
         (l.cheapest ? ` Cheapest: ${l.cheapest.title} (${l.cheapest.price}). Dearest: ${l.dearest.title} (${l.dearest.price}).` : "") +
-        ` Titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
+        ` Below, in the page's own order (1 is the first on the page); titles are whole here, even where the page cuts them:\n${l.items.map((it, i) => `${i + 1}. ${it.title}${it.price ? ` — ${it.price}` : ""}`).join("\n")}]\n`
       : page.repeated
-        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
+        ? `\n[Counted by the browser: this page holds ${page.repeated.count} blocks of the same kind.${(page.repeated.numbers || []).length ? " Over all of them, those beyond the text shown here included:" : ""}${(page.repeated.numbers || []).map((n) => ` ${n.field}: highest ${n.highest}, lowest ${n.lowest}.`).join("")} First: « ${page.repeated.first} ». Last: « ${page.repeated.last} ».]\n`
         : "";
     // Only when the request is about going on: told on every list, the small model took « cette page »
     // for the whole series and went leafing through it.
@@ -9709,7 +9709,7 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
           if (agentActs) agentActs.start({ name: "verify", input: {} });
           const page = await executeTool("read_page", {}, {}).catch(() => null);
           const vSys = "You are a STRICT independent verifier for a browser agent. Given the user's TASK, the agent's CLAIMED result and the CURRENT page, decide if the task is GENUINELY accomplished (not merely claimed). Reply EXACTLY 'PASS' when truly done, otherwise 'FAIL: <one short line — what is missing / what to do next>'. Never accept unverified success.";
-          const vUsr = "TASK:\n" + text + "\n\nAGENT CLAIM:\n" + (claimed || "(none)") +
+          const vUsr = "TASK:\n" + String(displayText || "") + "\n\nAGENT CLAIM:\n" + (claimed || "(none)") +
             "\n\nCURRENT PAGE:\n" + (page ? ((page.title || "") + " — " + (page.url || "") + "\n" + String(page.text || "").slice(0, 2500)) : "(unavailable)");
           const r = await provider.runTurn({ system: vSys, history: [{ role: "user", content: vUsr }], tools: [], onText: null, onThink: null, signal: abortController.signal });
           const o = ((r && r.text) || "").trim();
@@ -9717,6 +9717,10 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
           if (agentActs) agentActs.end({ name: "verify" }, { ok: pass, error: pass ? null : "needs another pass" });
           return { pass, reason: o.replace(/^\s*fail:?\s*/i, "").slice(0, 300) };
         } catch (_) { return { pass: true }; } // never block the agent on a verifier hiccup
+      } : (agentMode && leanLocalTools() && aboutThisPage(String(displayText || ""))) ? async (hist, claimed) => {
+        // The local model, on a turn about the open page: checked by code (page-facts.js), no second model.
+        const why = unactedAnswer(String(displayText || ""), hist, claimed);
+        return why ? { pass: false, reason: why } : { pass: true };
       } : null,
     });
     // 🐝 Hivey Free auto-rotation: free OpenRouter endpoints fail a LOT (rate limits, no

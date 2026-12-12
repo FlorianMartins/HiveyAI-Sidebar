@@ -33,3 +33,68 @@ export function countByPrice(question, list) {
   const range = under && over ? `more than ${over[1]} and less than ${under[1]}` : under ? `less than ${under[1]}` : `more than ${over[1]}`;
   return `[Counted by the browser: ${kept.length} of the ${priced.length} priced items of this page cost ${range}${kept.length ? `: ${kept.slice(0, 40).map((it) => `${it.title} (${it.price})`).join("; ")}` : ""}.]`;
 }
+
+const ORDER = /(^|[\s,;:.!?«"'])(ouvre|ouvrez|clique|cliquez|va a|va sur|va dans|allez|avance|cherche|recherche|choisis|coche|decoche|saisis|remplis|connecte|open|click|go to|search for|choose|tick|untick|fill|log ?in|sign ?in)/;
+const SAYS_ABSENT = /(ne (?:le |la |les |l'|en |nous |vous )?(mentionne|contient|donne|precise|indique|fournit|propose) pas|n'(est|a|apparait) pas|aucune? (information|mention|donnee|detail)|pas (d'|de )(information|mention|detail)|n'est pas precise|does ?n[o']t (mention|say|give|contain|provide)|no (information|mention|details?)|not (mentioned|specified|given|stated))/;
+
+const READS = new Set(["read_page", "read_tab", "read_selection", "find_elements", "calculate", "screenshot", "extract_data"]);
+
+/** Names of the tools used since the user's last message, failed calls left out. Provider-shaped messages, either wire format. */
+export function toolsSince(messages) {
+  let calls = [];
+  const failed = new Set();
+  const isError = (content) => /^\s*\{\s*"error"\s*:/.test(typeof content === "string" ? content : JSON.stringify(content || ""));
+  for (const m of messages || []) {
+    if (!m) continue;
+    const blocks = Array.isArray(m.content) ? m.content : [];
+    const results = blocks.filter((b) => b && b.type === "tool_result");
+    const isResult = m.role === "tool" || results.length > 0;
+    if (m.role === "user" && !isResult) { calls = []; failed.clear(); }
+    else if (m.role === "assistant") {
+      for (const c of m.tool_calls || []) calls.push({ id: c.id, name: (c.function && c.function.name) || c.name || "?" });
+      for (const b of blocks) if (b && b.type === "tool_use") calls.push({ id: b.id, name: b.name || "?" });
+    } else if (m.role === "tool") {
+      if (isError(m.content)) failed.add(m.tool_call_id);
+    } else {
+      for (const r of results) if (r.is_error || isError(Array.isArray(r.content) ? r.content.map((x) => x.text || "").join("") : r.content)) failed.add(r.tool_use_id);
+    }
+  }
+  return calls.filter((c) => !failed.has(c.id)).map((c) => c.name);
+}
+
+/** Did the turn use a tool since the user's last message? */
+export function actedSince(messages) {
+  return toolsSince(messages).length > 0;
+}
+
+const COUNT_WORDS = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+/** « trois fois », « 3 times », « twice »: how many times the request asks for something. 0 when it does not say. */
+export function timesAsked(question) {
+  const q = plain(question);
+  if (/\btwice\b/.test(q)) return 2;
+  const m = q.match(/\b(\d{1,2}|[a-z]+) (fois|times)\b/);
+  if (!m) return 0;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : COUNT_WORDS[m[1]] || 0;
+  return n >= 2 && n <= 20 ? n : 0;
+}
+
+/**
+ * On a turn about the open page: an order (« ouvre le premier livre », « clique sur le tag ») answered
+ * without a single action, or « the site does not say » given without having looked beyond the page handed
+ * at the start. Returns what to tell the model, or "" when the answer may stand. Code, not a second model:
+ * it costs nothing and cannot be talked round.
+ */
+export function unactedAnswer(question, messages, answer) {
+  const used = toolsSince(messages);
+  const q = plain(question);
+  const acts = used.filter((n) => !READS.has(n)).length;
+  const times = timesAsked(q);
+  if (times > 1 && acts && acts < times) return `you were asked to do it ${times} times and did it ${acts} time${acts > 1 ? "s" : ""}. Do it exactly ${times - acts} more time${times - acts > 1 ? "s" : ""}, no more (${times} in all, not ${times} again), then answer from what the page shows`;
+  if (ORDER.test(q) && acts) return "";
+  if (!ORDER.test(q) && acts) return "";
+  if (!ORDER.test(q) && used.length && !SAYS_ABSENT.test(plain(answer))) return "";
+  if (ORDER.test(q)) return "you answered without doing what was asked. Do it in the page with your tools (click_element, navigate, fill_form), then answer from the page it leads to";
+  if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";
+  return "";
+}

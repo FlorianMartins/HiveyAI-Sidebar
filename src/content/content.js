@@ -237,7 +237,7 @@ function setHTML(el, html) {
       list.cheapest = { title: sorted[0].title, price: sorted[0].price };
       list.dearest = { title: sorted[sorted.length - 1].title, price: sorted[sorted.length - 1].price };
     }
-    list.note = "Counted and sorted by the browser from the page's own blocks: titles are whole, even where the page cuts them. Another page of the same list has its own.";
+    list.note = "Counted by the browser from the page's own blocks, items in the page's own order (the first item is the first on the page): titles are whole, even where the page cuts them. Another page of the same list has its own.";
     list.items = rows.map(({ amount, ...rest }) => rest);
     return { list };
   }
@@ -261,10 +261,28 @@ function setHTML(el, html) {
         if (texts.filter((s) => s.length >= 40).length < items.length * 0.8) continue;
         const size = texts.reduce((n, s) => n + s.length, 0);
         if (size < whole * 0.5) continue;
-        if (!best || size > best.size) best = { texts, size };
+        if (!best || size > best.size) best = { items, texts, size };
       }
     }
     if (!best) return {};
+    // Seen on a real page: 250 countries laid out in 84 rows of three. The rows were the repeated blocks:
+    // « 84 blocks », and the highest population given to the first country of the row that held it. When
+    // the blocks all hold the same kind of smaller block, and those carry the text, the smaller are the items.
+    const keyOf = (el) => el.tagName + "." + (el.className && typeof el.className === "string" ? el.className.trim().split(/\s+/).sort().join(".") : "");
+    for (let depth = 0; depth < 3; depth++) {
+      const counts = new Map();
+      for (const el of best.items) for (const k of new Set([...el.children].filter(isVisible).map(keyOf))) counts.set(k, (counts.get(k) || 0) + 1);
+      const key = [...counts.entries()].filter(([, n]) => n >= best.items.length * 0.8).map(([k]) => k)
+        .find((k) => best.items.some((el) => [...el.children].filter((c) => keyOf(c) === k).length >= 2));
+      if (!key) break;
+      const inner = best.items.flatMap((el) => [...el.children].filter((c) => isVisible(c) && keyOf(c) === key));
+      const texts = inner.map((el) => (el.innerText || "").replace(/\s+/g, " ").trim());
+      const size = texts.reduce((n, s) => n + s.length, 0);
+      // Blocks, not the paragraphs of an article: a container tag, each a real piece of text.
+      if (!/^(DIV|LI|ARTICLE|SECTION|TR)\./.test(key) || texts.filter((s) => s.length >= 40).length < inner.length * 0.8) break;
+      if (inner.length <= best.items.length || size < best.size * 0.9) break;
+      best = { items: inner, texts, size };
+    }
     const fields = new Map();
     best.texts.forEach((s, i) => {
       for (const m of s.matchAll(/([\p{L}]{2,30})\s*:\s*(-?\d[\d \u00a0\u202f.,]*)(?=\s|$)/gu)) {
@@ -281,7 +299,8 @@ function setHTML(el, html) {
       return { field: name, highest: `${hi.shown} (${head(hi.i)})`, lowest: `${lo.shown} (${head(lo.i)})` };
     });
     return { repeated: { count: best.texts.length, ...(numbers.length ? { numbers } : {}), first: best.texts[0].slice(0, 160), last: best.texts[best.texts.length - 1].slice(0, 160),
-      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own." } };
+      note: "The page's main blocks, counted by the browser on THIS page only; another page of the same series has its own. " +
+        "Highest and lowest are worked out over ALL the blocks, those beyond the text you are shown included: the text is cut, these are not. Use them as they are." } };
   }
 
   // « Page 2 », « la suite »: the small model looked for the link, clicked another, or made an address up
