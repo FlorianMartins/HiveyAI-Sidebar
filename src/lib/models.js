@@ -72,12 +72,12 @@ export const PROVIDERS = {
     // auto-maintained by scripts/update-models.mjs (daily)
     // <models:openai:start>
     models: [
+      ["gpt-6.3-astra", "GPT-6.3 Astra"],
       ["gpt-6.2-astra-pro", "GPT-6.2 Astra Pro"],
       ["gpt-6.2-astra", "GPT-6.2 Astra"],
       ["gpt-6.2-sol-pro", "GPT-6.2 Sol Pro"],
       ["gpt-6.2-sol", "GPT-6.2 Sol"],
       ["gpt-5.6-cyber", "GPT-5.6 Cyber"],
-      ["gpt-6.1-terra-pro", "GPT-6.1 Terra Pro"],
       ["gpt-5.4-nano", "GPT-5.4 Nano"],
     ],
     // <models:openai:end>
@@ -109,7 +109,6 @@ export const PROVIDERS = {
       ["google/gemini-nano-banana-2.1", "Nano Banana 2.1"],
       ["google/gemini-3.1-flash-lite-image", "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)"],
       ["openai/gpt-5.4-image-2", "GPT-5.4 Image 2"],
-      ["openai/gpt-5-image", "GPT-5 Image"],
     ],
     // <models:openrouter:image:end>
     // The sidebar still fetches the account's LIVE list at runtime; this curated set is
@@ -135,9 +134,9 @@ export const PROVIDERS = {
       ["anthropic/claude-fable-5.2", "Claude Fable 5.2 (paid)"],
       ["anthropic/claude-mythos-5.2", "Claude Mythos 5.2 (paid)"],
       ["anthropic/claude-mythos-5", "Claude Mythos 5 (paid)"],
+      ["openai/gpt-6.3-astra", "GPT-6.3 Astra (paid)"],
       ["openai/gpt-6.2-astra-pro", "GPT-6.2 Astra Pro (paid)"],
       ["openai/gpt-6.2-astra", "GPT-6.2 Astra (paid)"],
-      ["openai/gpt-6.2-sol-pro", "GPT-6.2 Sol Pro (paid)"],
       ["google/gemini-4-neon", "Gemini 4 Neon (paid)"],
       ["google/gemini-4-hydrogen", "Gemini 4 Hydrogen (paid)"],
       ["google/gemini-4-carbon", "Gemini 4 Carbon (paid)"],

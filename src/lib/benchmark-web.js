@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-11";
+export const BENCHMARK_FETCHED_AT = "2026-12-12";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -12,7 +12,7 @@ export const BENCHMARK_SOURCES = {
     "home": "https://lmarena.ai/leaderboard/webdev",
     "metric": "elo",
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
-    "matched": 130,
+    "matched": 128,
     "total": 167,
     "newestModelCovered": "2026-12-08"
   },
@@ -22,7 +22,7 @@ export const BENCHMARK_SOURCES = {
     "home": "https://github.com/vectara/hallucination-leaderboard",
     "metric": "factual",
     "about": "How often a model invents facts when summarising a document it was given. Lower hallucination is better.",
-    "matched": 61,
+    "matched": 60,
     "total": 120,
     "newestModelCovered": "2026-10-19"
   }
@@ -570,13 +570,6 @@ export const BENCHMARK_WEB = {
       "elo": 1508,
       "votes": 10471,
       "as": "GLM-5.1"
-    }
-  },
-  "tencent/hy3": {
-    "webdev": {
-      "elo": 1507,
-      "votes": 7997,
-      "as": "Hy3"
     }
   },
   "google/gemini-3.5-flash": {
@@ -1169,14 +1162,6 @@ export const BENCHMARK_WEB = {
       "answerRate": 99.9,
       "as": "openai/gpt-oss-120b"
     }
-  },
-  "openai/o3-pro": {
-    "vectara": {
-      "hallucination": 23.3,
-      "factual": 76.7,
-      "answerRate": 100,
-      "as": "openai/o3-pro"
-    }
   }
 };
 // Leaderboard rows whose model could not be joined to a live OpenRouter id — reported rather
@@ -1216,6 +1201,10 @@ export const BENCHMARK_UNMATCHED = [
   },
   {
     "source": "webdev",
+    "model": "Hy3"
+  },
+  {
+    "source": "webdev",
     "model": "Spark-X2.6"
   },
   {
@@ -1249,6 +1238,10 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "webdev",
     "model": "Grok 4.20 Beta (Reasoning, 0309)"
+  },
+  {
+    "source": "webdev",
+    "model": "Hy3 preview"
   },
   {
     "source": "webdev",
@@ -1493,18 +1486,12 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "MiniMaxAI/minimax-m2p7"
-  },
-  {
-    "source": "vectara",
-    "model": "google/gemini-3-pro-preview"
-  },
-  {
-    "source": "vectara",
-    "model": "moonshotai/Kimi-K2-Instruct"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
+  "openai/gpt-6.3-astra",
+  "openai/gpt-6.3-astra:batch",
   "google/gemini-nano-banana-3",
   "qwen/qwen4-35b-a3b:tee",
   "recursive/flint-v1.1:free",
@@ -1542,7 +1529,5 @@ export const BENCHMARK_UNCOVERED = [
   "google/gemini-omni-1.1-flash",
   "ricursiveai/ripple-65b-preview",
   "motif-technologies/motif-3",
-  "z-ai/glm-5.3-flashx-legal",
-  "openai/gpt-5.6-cyber",
-  "anthropic/claude-mythos-5"
+  "z-ai/glm-5.3-flashx-legal"
 ];
