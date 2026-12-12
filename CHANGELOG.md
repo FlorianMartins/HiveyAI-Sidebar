@@ -24,8 +24,6 @@ Version de développement, toujours à jour :
   plus bas calculé sur toute la page, le modèle est renvoyé au bon chiffre.
 - **Hivey Browser : « clique trois fois » fait trois clics**, pas cinq ; et une question sur « ce site » est
   répondue depuis le site ouvert, sans recherche web.
-- **Une demande courte en français reçoit une réponse en français** (« Résume cette page », « Ouvre le premier
-  livre »), même quand l'interface du navigateur est en anglais.
 - **Documentation** : [comment l'agent fonctionne](docs/AGENT.md) et un modèle de menaces à jour.
 - **Hivey Browser : « lance une vidéo » aboutit à chaque fois** : une fois sur trois, l'onglet restait sur les
   résultats de recherche. Le navigateur attend maintenant chaque page depuis le début de son chargement, et redemande

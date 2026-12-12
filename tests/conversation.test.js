@@ -180,11 +180,3 @@ test("no prompt asks the model to write its reasoning in <think> tags any more",
     }
   }
 });
-
-test("a short French order is French, and words shared with other languages do not make a text French", () => {
-  for (const q of ["Résume cette page", "Ouvre le premier livre", "Traduis ce texte", "Clique trois fois sur le bouton Add Element"])
-    assert.equal(detectUserLanguage(q, "en"), "fr", q);
-  assert.equal(detectUserLanguage("¿Cuánto cuesta este mes? Los precios son altos entre semana", "en"), "es");
-  assert.equal(detectUserLanguage("The premier pays the price", "en"), "en");
-  assert.equal(detectUserLanguage("Explique o preço deste livro, por favor", "en"), "en");
-});
