@@ -16,6 +16,14 @@ import { runChatTurn, replyLanguageOf } from "../lib/conversation.js";
 import { Vault, privacyClass } from "../lib/privacy.js";
 import { newTurnId, tagTurn, setTurnState, removeTurn } from "../lib/context-control.js";
 import { countByPrice, unactedAnswer } from "../lib/page-facts.js";
+import { makeTrust } from "../lib/trust.js";
+// The agent's rights (trust.js), one set a conversation: what the user typed in it, what it read.
+const trusts = new Map();
+function trustOf(convId) {
+  const key = convId == null ? "?" : convId;
+  if (!trusts.has(key)) { if (trusts.size > 200) trusts.delete(trusts.keys().next().value); trusts.set(key, makeTrust()); }
+  return trusts.get(key);
+}
 import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW } from "../lib/conversation.js";
 import { costOf, formatUsd, formatTokens, priceOf } from "../lib/cost.js";
 import { vendorSlug, vendorIcon } from "../lib/vendor-icon.js";
@@ -2676,11 +2684,11 @@ async function storedAgentTab(conv) {
 let agentTabForNextTurn = null;
 let pageTurnPending = false;
 /** The page of the agent's tab, as a fenced message placed before the user's: read now, not remembered. */
-async function pageForThisTurn(history) {
+async function pageForThisTurn(history, trust) {
   if (!pageTurnPending) return;
   pageTurnPending = false;
   try {
-    const page = await executeTool("read_page", {}, { observe: true });
+    const page = await executeTool("read_page", {}, { observe: true, trust });
     if (!page || page.error || !String(page.text || "").trim()) return;
     const maxChars = Math.min(settings.maxPageChars || 12000, Math.floor(HIVEY_LOCAL_WINDOW * 0.7));
     const whole = cleanPageText(cleanText(page.text)).text;
@@ -9643,7 +9651,8 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   const agentActs = agentMode || mcpMode || chatWebTool ? makeAgentActions() : null;
   if (agentMode) {
     await ensureAgentTab(boundConvId); // 🔒 dedicate ONE background tab to THIS conversation (created/reused)
-    await pageForThisTurn(boundHistory);
+    trustOf(boundConvId).hear(String(displayText || ""));
+    await pageForThisTurn(boundHistory, trustOf(boundConvId));
     agentGlowActiveTab();   // glow the page border while the agent works
   }
   try {
@@ -9668,7 +9677,7 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
         compactNote = null;
       },
       system, history: turnHistory, tools,
-      ...(mcpExecute ? { execute: mcpExecute } : agentMode || chatWebTool ? { execute: (name, input, opts) => (refused ? Promise.resolve(REFUSED) : executeTool(name, input, { ...opts, observe: leanLocalTools(), webSearch: agentWebTool || chatWebTool ? agentWebSearch : null })) } : {}),
+      ...(mcpExecute ? { execute: mcpExecute } : agentMode || chatWebTool ? { execute: (name, input, opts) => (refused ? Promise.resolve(REFUSED) : executeTool(name, input, { ...opts, trust: agentMode ? trustOf(boundConvId) : null, observe: leanLocalTools(), webSearch: agentWebTool || chatWebTool ? agentWebSearch : null })) } : {}),
       onText: sink.onText, onThink: sink.onThink,
       onToolStart: (call) => {
         sink.finalize();
@@ -9771,6 +9780,12 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
     if (sink.getRaw()) {
       maybePlayDone(); // optional "answer ready" chime (Settings → Appearance toggle)
       // What this answer cost: OpenRouter's own figure, else priced from the catalogue (cost.js).
+      // An address a page printed, handed on to the user, is the page acting through the answer (trust.js).
+      if (agentMode) {
+        const fr = /^fr/i.test(String(settings.responseLang || (typeof navigator !== "undefined" && navigator.language) || ""));
+        const safe = trustOf(boundConvId).sayable(sink.getRaw(), fr ? "[adresse retirée par le navigateur : elle venait du texte d'une page]" : "[address removed by the browser: it came from a page's text]");
+        if (safe.removed) sink.setRaw(safe.text);
+      }
       const usage = turnResult && turnResult.usage;
       const cost = costOf(turnSel.providerId, turnSel.modelId, usage, settings);
       // The yes/no web question asked for this answer is part of what it cost.

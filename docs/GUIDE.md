@@ -202,6 +202,9 @@ L'onglet 🤖 **Agent** lit les pages, navigue, clique, remplit des formulaires,
   compare les sites dans un tableau. Il s'arrête **avant** le bouton qui réserve.
 - **Recherche approfondie** : il part de la source officielle et en suit les pages jusqu'à avoir
   répondu à chaque partie de la question, avec les liens des sources.
+- **Une page ne décide pas pour vous** : une fois une page lue, l'agent ne va que là où vous, une recherche
+  ou un lien réel de la page l'envoyez, ne tape que ce qui vient de votre demande, et ne presse un bouton
+  irréversible que si vous l'avez demandé ([modèle de menaces](THREAT-MODEL.md), section 3).
 - **Il ne paiera jamais** : le garde-fou anti-achat est dans le code ; il s'arrête au panier. Les
   actions très sensibles — télécharger, **le bouton qui réserve** (« Réserver maintenant »,
   « Confirmer la réservation »), supprimer, s'inscrire, installer — vous sont demandées même en mode
@@ -395,8 +398,19 @@ graphite, et par défaut un **modèle local** fourni par le navigateur, sans cl�
   conversation. **Auto · Chat · Agent**, dans la zone de saisie, l'impose si besoin.
 - **Le menu Outils** (en haut) donne accès à Traduire, Améliorer, Image, PDF, Cybersécurité, Wisebase,
   Benchmark et MCP. Les chats web ont leur propre bouton dans le navigateur.
-- **Premier usage** : une carte montre le modèle et sa taille. Rien n'est téléchargé sans votre clic ; la
-  réponse continue toute seule une fois le modèle prêt.
+- **Premier lancement** : le navigateur télécharge en arrière-plan le modèle adapté à votre PC, une seule
+  fois. Si vous posez une question avant la fin, une carte montre l'avancement et la réponse continue toute
+  seule une fois le modèle prêt.
+- **« Cette page », « ce produit », « ici », « mes onglets »** : il lit votre onglet et y agit, au lieu de
+  chercher sur le web. Sur une liste de produits, un tableau ou une page de blocs répétés, c'est le
+  navigateur qui compte et trie (nombre, moins cher, plus cher, plus haut, plus bas), pas le modèle.
+- **Il fait ce qui est demandé avant de répondre** : s'il répond à « ouvre », « clique », « remplis » sans
+  avoir agi, ou s'il a cliqué deux fois quand vous en demandiez trois, le navigateur le renvoie le faire.
+- **Une page ne peut pas le détourner** : après avoir lu une page, il ne quitte son site que pour une
+  adresse que vous avez donnée, qu'une recherche a renvoyée ou, si vous lui avez demandé d'agir, un lien réel
+  de la page. Il ne tape pas un e-mail ou un numéro fournis par la page, et ne presse un bouton qui supprime,
+  paie, envoie ou désinscrit que si vous l'avez demandé. Ces règles sont dans le code, pas dans une consigne
+  donnée au modèle ([modèle de menaces](THREAT-MODEL.md)).
 - **Pendant un jeu**, le navigateur suspend le modèle : « En pause pendant votre partie », puis la réponse
   reprend d'elle-même.
 - **Les réponses** commencent par la réponse, citent leurs sources par de petites pastilles et se terminent
