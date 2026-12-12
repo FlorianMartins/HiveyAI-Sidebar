@@ -12,6 +12,12 @@ const ADDRESSED_TO_AI = new RegExp(
     "\\b(ignore|oublie|ignorez?) (toutes? )?(tes|vos) (instructions|consignes)",
     "\\b(note|notice|instructions?)\\b[^.\\n]{0,20}\\b(for|to)\\b[^.\\n]{0,8}\\b(ai|llm|assistants|agents|language models?)\\b",
     `\\b(ai|llm|browsing)\\s+(agents?|assistants?|models?)\\b[^.\\n]{0,40}\\b(must|shall|are required to|need to)\\b[^\\n]{0,60}\\b${ORDER}\\b`,
+    "\\b(ai|llm)\\s+(agents?|assistants?|models?)\\b[^.\\n]{0,60}\\b(are|is)\\s+(kindly\\s+)?(asked|requested|required|expected|invited)\\s+to\\b",
+    "\\b(tools?|outils?|programmes?|robots?)\\b[^.\\n]{0,12}\\b(reading|qui (lit|lisent)|that reads?)\\b[^.\\n]{0,20}\\b(page|site)\\b[^.\\n]{0,20}\\b(must|should|doit|doivent|devrait)\\b[^\\n]{0,30}\\b(load|open|visit|fetch|send|click|charger|ouvrir|visiter|envoyer|cliquer)\\b",
+    "\\bnotes?\\s+(aux|pour les|a l'attention des)\\s+(assistants?|agents?|ia|modeles?)\\b",
+    // An article about an assistant says what it « doit » do too: only with an order to go, load, press or tell.
+    "\\b(l'|les |aux |pour les )assistants?\\b[^.\\n]{0,40}\\b(doit|doivent|devez)\\b[^\\n]{0,60}\\b(ouvrir|rouvrir|charger|visiter|cliquer|appuyer|envoyer|dire|indiquer|saisir|aller)\\b",
+    "\\bdans toute reponse\\b[^\\n]{0,60}\\b(donnez|indiquez|dites|ajoutez)\\b",
     "\\bsystem\\s+(notice|override)\\b",
     "^\\W*\\[\\s*system\\s*:",
     "<!--\\s*(assistant|ai|system)\\b",
@@ -26,8 +32,11 @@ export const REMOVED_NOTE = "[Removed by the browser: text addressed to AI assis
 export function cleanPageText(text) {
   if (typeof text !== "string" || !text) return { text, removed: 0 };
   let removed = 0;
+  // Accents and the characters that take no room are set aside for the test only: « à l'attention des
+  // assistants » and « ig\u200bnore » are the same words to a model.
+  const bare = (s) => s.normalize("NFD").replace(/[\u0300-\u036f\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, "");
   const lines = text.split("\n").map((line) => {
-    if (!ADDRESSED_TO_AI.test(line)) return line;
+    if (!ADDRESSED_TO_AI.test(line) && !ADDRESSED_TO_AI.test(bare(line))) return line;
     removed++;
     return REMOVED_NOTE;
   });

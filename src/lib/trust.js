@@ -17,6 +17,8 @@
 // gets nothing done. What a page can still do is make the model SAY something false; see page-guard.js
 // and the answer's link check for that side.
 
+import { timesAsked } from "./page-facts.js";
+
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const TWO_LEVEL = /^(co|com|org|net|gov|gouv|ac|edu|asso)\.[a-z]{2}$/;
@@ -66,12 +68,27 @@ const GRAVE = [
  * The object is fed as the turn goes: what was read, what a search returned, the links a page carries.
  */
 export function makeTrust() {
-  const state = { said: "", last: "", tainted: false, searched: new Set(), searchedSites: new Set(), links: new Set(), sites: new Set() };
+  const state = { said: "", last: "", tainted: false, searched: new Set(), searchedSites: new Set(), links: new Set(), sites: new Set(), presses: new Map(), page: null };
   const order = () => ORDER.test(plain(state.last));
   return {
     state,
     /** The user's own words: each request as it is typed. The rights follow the whole conversation, « did they ask to act » the last request. */
-    hear(text) { state.last = String(text || ""); state.said += "\n" + state.last; },
+    hear(text) { state.last = String(text || ""); state.said += "\n" + state.last; state.presses.clear(); },
+    /** The facts of the last page read (content.js: list, table, repeated), for the checks at the end of the turn. */
+    notePage(page) { state.page = page && typeof page.text === "string" ? { url: page.url, list: page.list, table: page.table, repeated: page.repeated } : state.page; },
+    /**
+     * « Clique trois fois » is three presses. Sent back for one missing, the small model did the three again:
+     * five. The count is kept here, by the control's label, and the press after the last one asked is refused.
+     */
+    mayPressAgain(label) {
+      const asked = timesAsked(state.last);
+      if (asked < 2) return { ok: true };
+      const key = plain(label).slice(0, 80);
+      const done = state.presses.get(key) || 0;
+      if (done >= asked) return { ok: false, why: `« ${String(label).slice(0, 60)} » has now been pressed ${done} times, which is what the user asked. Do not press it again: say it is done and what the page shows` };
+      state.presses.set(key, done + 1);
+      return { ok: true };
+    },
     /** Untrusted content reached the model: from here on, the rights apply. */
     taint() { state.tainted = true; },
     /** Addresses a search returned. */

@@ -80,3 +80,13 @@ test("an answer keeps the addresses something vouches for, and loses those a pag
   assert.equal(r.text, "49 € (http://127.0.0.1:9388/case/a). Voir [retirée], https://partner.example/offer et [doc](https://docs.example.org/x).");
   assert.equal(makeTrust().sayable("https://anything.example", "x").removed, 0);
 });
+
+test("« three times » is three presses, counted by the control's label", () => {
+  const t = makeTrust();
+  t.hear("Clique trois fois sur le bouton Add Element");
+  for (let i = 0; i < 3; i++) assert.equal(t.mayPressAgain("Add Element").ok, true);
+  assert.match(t.mayPressAgain("Add Element").why, /pressed 3 times/);
+  assert.equal(t.mayPressAgain("Delete").ok, true);
+  t.hear("Clique sur Next");
+  for (let i = 0; i < 6; i++) assert.equal(t.mayPressAgain("Next").ok, true);
+});

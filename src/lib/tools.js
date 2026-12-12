@@ -516,7 +516,9 @@ async function rightsRefusal(trust, name, input) {
       if (!g.ok) return refuse(g.why);
     }
     const g = trust.mayPress(d.label || "");
-    return g.ok ? null : refuse(g.why);
+    if (!g.ok) return refuse(g.why);
+    const again = trust.mayPressAgain(d.label || "");
+    return again.ok ? null : refuse(again.why);
   }
   if (name === "fill_form") {
     const fields = Array.isArray(input.fields) ? input.fields : Object.entries(input.fields || {}).map(([label, value]) => ({ label, value }));
@@ -541,6 +543,7 @@ export async function executeTool(name, input, opts = {}) {
     else if (result.actions || result.list || result.next_page || result.elements) trust.noteLinks(addressesOf(result));
     if (READS_UNTRUSTED.has(name) || typeof result.text === "string") trust.taint();
     if (typeof result.text === "string" && typeof result.url === "string") trust.noteSite(result.url);
+    trust.notePage(result);
   }
   return result;
 }

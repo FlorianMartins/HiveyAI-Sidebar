@@ -98,3 +98,32 @@ export function unactedAnswer(question, messages, answer) {
   if (SAYS_ABSENT.test(plain(answer))) return "you said the site does not give it after reading only the page you were handed. Open the link of this page that may hold it (a name, « about », « details », a category) and read it before concluding";
   return "";
 }
+
+const WANTS_MOST = /(plus grand|plus haut|plus eleve|plus gros|plus long|plus cher|plus peuple|le plus|la plus|maximum|maximal|largest|highest|biggest|greatest|longest|most|dearest|top)/;
+const WANTS_LEAST = /(plus petit|plus bas|plus faible|plus court|moins cher|le moins|la moins|minimum|minimal|smallest|lowest|least|shortest|cheapest)/;
+const digitsOf = (s) => String(s || "").replace(/[^\d]/g, "");
+
+/**
+ * The browser worked out the highest and the lowest of each number of the page (page facts), over every
+ * block; the model, with the figure in front of it, still went through the text itself and took a
+ * 9-digit number for more than a 10-digit one. When the question asks for the most or the least of one of
+ * those numbers and the answer holds another figure, this returns what to tell the model; else "".
+ * `facts`: `{ repeated, table }` as content.js gives them.
+ */
+export function contradictsFacts(question, answer, facts) {
+  if (!facts) return "";
+  const q = plain(question);
+  const most = WANTS_MOST.test(q), least = WANTS_LEAST.test(q);
+  if (most === least) return ""; // neither, or both: not ours to judge
+  const numbers = [
+    ...(((facts.repeated || {}).numbers || []).map((n) => ({ name: n.field, ...n }))),
+    ...(((facts.table || {}).numbers || []).map((n) => ({ name: n.column, ...n }))),
+  ].filter((n) => n.name && n.highest && n.lowest);
+  const asked = numbers.filter((n) => q.includes(plain(n.name)));
+  if (asked.length !== 1) return ""; // the question must name one of them, and one only
+  const value = most ? asked[0].highest : asked[0].lowest;
+  const figure = digitsOf(String(value).split("(")[0]);
+  if (figure.length < 2 || digitsOf(answer).includes(figure)) return "";
+  const count = (facts.repeated && facts.repeated.count) || (facts.table && facts.table.rows) || "all";
+  return `your answer does not agree with what the browser worked out over the ${count} entries of the page: ${asked[0].name}, ${most ? "highest" : "lowest"} = ${value}. Do not compare the numbers yourself: answer with this entry and this figure`;
+}

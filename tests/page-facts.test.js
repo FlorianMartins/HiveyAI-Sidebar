@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountOf, countByPrice, actedSince, unactedAnswer, timesAsked } from "../src/lib/page-facts.js";
+import { amountOf, countByPrice, actedSince, unactedAnswer, timesAsked, contradictsFacts } from "../src/lib/page-facts.js";
 
 test("amountOf reads prices as shops write them", () => {
   assert.equal(amountOf("£13.99"), 13.99);
@@ -65,4 +65,14 @@ test("a call that failed is not one of the times asked", () => {
   const third = { role: "assistant", content: "", tool_calls: [{ id: "3", function: { name: "click_element", arguments: "{}" } }] };
   const fine = (id) => ({ role: "tool", tool_call_id: id, content: '{"ok":true}' });
   assert.match(unactedAnswer("Clique trois fois sur Add Element", [user("x"), called, missed, second, fine("2"), third, fine("3")], "Fait."), /did it 2 times/);
+});
+
+test("an answer that contradicts the browser's highest or lowest is sent back with the figure", () => {
+  const facts = { repeated: { count: 250, numbers: [{ field: "Population", highest: "1330044000 (China)", lowest: "0 (Antarctica)" }, { field: "Area", highest: "17100000.0 (Russia)", lowest: "0.44 (Vatican)" }] } };
+  const q = "Quel pays de cette page a la plus grande population, et combien ?";
+  assert.match(contradictsFacts(q, "Le Brésil, avec 201 103 330 habitants.", facts), /highest = 1330044000 \(China\)/);
+  assert.equal(contradictsFacts(q, "La Chine : 1 330 044 000 habitants.", facts), "");
+  assert.equal(contradictsFacts("Combien de pays sur cette page ?", "250", facts), "");
+  assert.equal(contradictsFacts("Quel est le plus grand ?", "Le Brésil", facts), "");
+  assert.match(contradictsFacts("Which has the smallest area?", "Monaco, 1.95", facts), /lowest = 0.44/);
 });

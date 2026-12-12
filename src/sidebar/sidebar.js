@@ -15,7 +15,7 @@ import { reasoningMenu } from "../lib/reasoning.js";
 import { runChatTurn, replyLanguageOf } from "../lib/conversation.js";
 import { Vault, privacyClass } from "../lib/privacy.js";
 import { newTurnId, tagTurn, setTurnState, removeTurn } from "../lib/context-control.js";
-import { countByPrice, unactedAnswer } from "../lib/page-facts.js";
+import { countByPrice, unactedAnswer, contradictsFacts } from "../lib/page-facts.js";
 import { makeTrust } from "../lib/trust.js";
 // The agent's rights (trust.js), one set a conversation: what the user typed in it, what it read.
 const trusts = new Map();
@@ -9627,7 +9627,11 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   }
   // The Assistant's answers open on the answer (Hivey Browser's panel only: the bench's prompts do not change).
   if (IS_EMBED && !agentMode && !mcpMode && runMode === "chat") system += "\n\n" + ANSWER_SHAPE_RULE;
-  let tools = activeTools({ lean: leanLocalTools(), agentMode, webSearch: agentWebTool });
+  // « Combien de livres dans la catégorie Poetry de ce site ? »: the small model searched the web for the
+  // site it had open and answered from a snippet. A question about this page or this site is answered from
+  // it; the web search is offered when the request speaks of the web.
+  const hereOnly = agentMode && leanLocalTools() && aboutThisPage(String(displayText || "")) && !/\b(web|internet|en ligne|online|google|duckduckgo|ailleurs|elsewhere|autres? sites?|other sites?|compare)/i.test(String(displayText || ""));
+  let tools = activeTools({ lean: leanLocalTools(), agentMode, webSearch: agentWebTool && !hereOnly });
   if (chatWebTool) tools = [webSearchTool()];
   let mcpExecute = null;
   // « Refuser » ENDS the run: the model used to read the refusal as an error to work around and did
@@ -9728,7 +9732,8 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
         } catch (_) { return { pass: true }; } // never block the agent on a verifier hiccup
       } : (agentMode && leanLocalTools() && aboutThisPage(String(displayText || ""))) ? async (hist, claimed) => {
         // The local model, on a turn about the open page: checked by code (page-facts.js), no second model.
-        const why = unactedAnswer(String(displayText || ""), hist, claimed);
+        const why = unactedAnswer(String(displayText || ""), hist, claimed) ||
+          contradictsFacts(String(displayText || ""), claimed, trustOf(boundConvId).state.page);
         return why ? { pass: false, reason: why } : { pass: true };
       } : null,
     });
