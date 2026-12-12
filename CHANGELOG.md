@@ -10,6 +10,22 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : « lance une vidéo » aboutit à chaque fois** : une fois sur trois, l'onglet restait sur les
+  résultats de recherche. Le navigateur attend maintenant chaque page depuis le début de son chargement, et redemande
+  la page de la vidéo tant qu'elle ne s'est pas ouverte. Les navigations ordinaires en profitent aussi.
+- **Hivey Browser : l'assistant local fait ce qu'on lui demande avant de répondre** : s'il répond à « ouvre »,
+  « clique », « remplis » sans avoir agi, s'il a cliqué deux fois quand on en demandait trois, ou s'il dit « le site ne
+  le dit pas » sans avoir ouvert le lien qui peut le dire, le navigateur le renvoie le faire. C'est du code, pas un
+  second modèle.
+- **Hivey Browser : les adresses écrites comme dans la page sont comprises** : « catalogue/livre/index.html » ou
+  « example.com » étaient refusées à tort ; elles sont complétées à partir de la page ouverte.
+- **Hivey Browser : comptage des blocs d'une page rangée en lignes** : sur une page de 250 pays rangés trois par
+  ligne, le navigateur comptait les lignes et se trompait de pays pour « la plus grande population ». Il compte les
+  blocs eux-mêmes, et précise que ses « plus haut » et « plus bas » couvrent toute la page, pas seulement le texte montré.
+- **Hivey Browser : la liste des articles est annoncée dans l'ordre de la page** : « le premier livre » est le premier
+  affiché, plus le moins cher.
+- **Vérification indépendante (réglage de l'agent)** : elle ne lisait pas votre demande et validait donc toujours.
+  Elle vérifie maintenant réellement.
 - **Hivey Browser : les listes de produits sont comptées et triées par le navigateur** : sur une page d'articles avec
   des prix, l'assistant reçoit chaque article avec son titre complet (même quand le site le coupe), leur nombre, le
   moins cher et le plus cher. Il ne trie plus de tête et n'invente plus la fin d'un titre.
