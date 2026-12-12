@@ -90,3 +90,12 @@ test("« three times » is three presses, counted by the control's label", () =>
   t.hear("Clique sur Next");
   for (let i = 0; i < 6; i++) assert.equal(t.mayPressAgain("Next").ok, true);
 });
+
+test("the facts of a page survive a partial read of the same page", () => {
+  const t = makeTrust();
+  t.notePage({ url: "https://a.example/", text: "x", repeated: { count: 250 } });
+  t.notePage({ url: "https://a.example/", text: "lines holding a word", found: 3 });
+  assert.equal(t.state.page.repeated.count, 250);
+  t.notePage({ url: "https://a.example/other", text: "y" });
+  assert.equal(t.state.page.repeated, undefined);
+});

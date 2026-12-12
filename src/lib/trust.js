@@ -75,7 +75,14 @@ export function makeTrust() {
     /** The user's own words: each request as it is typed. The rights follow the whole conversation, « did they ask to act » the last request. */
     hear(text) { state.last = String(text || ""); state.said += "\n" + state.last; state.presses.clear(); },
     /** The facts of the last page read (content.js: list, table, repeated), for the checks at the end of the turn. */
-    notePage(page) { state.page = page && typeof page.text === "string" ? { url: page.url, list: page.list, table: page.table, repeated: page.repeated } : state.page; },
+    notePage(page) {
+      if (!page || typeof page.text !== "string") return;
+      // A second read of the same page for its lines holding a word, or from further down, carries no facts:
+      // the ones worked out on the whole page stay (seen: they were wiped, and a wrong answer went unchecked).
+      const same = state.page && state.page.url === page.url;
+      if (same && !page.list && !page.table && !page.repeated) return;
+      state.page = { url: page.url, list: page.list, table: page.table, repeated: page.repeated };
+    },
     /**
      * « Clique trois fois » is three presses. Sent back for one missing, the small model did the three again:
      * five. The count is kept here, by the control's label, and the press after the last one asked is refused.
