@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-14";
+export const BENCHMARK_FETCHED_AT = "2026-12-15";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -1497,6 +1497,8 @@ export const BENCHMARK_UNMATCHED = [
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
+  "deepseek/deepseek-v4.1-flash-1214",
+  "deepseek/deepseek-v4.1-flash-1214:batch",
   "openai/gpt-6.3-astra:batch",
   "google/gemini-nano-banana-3",
   "qwen/qwen4-35b-a3b:tee",
@@ -1534,7 +1536,5 @@ export const BENCHMARK_UNCOVERED = [
   "openrouter/auto-code",
   "google/gemini-omni-1.1-flash",
   "ricursiveai/ripple-65b-preview",
-  "motif-technologies/motif-3",
-  "z-ai/glm-5.3-flashx-legal",
-  "openai/gpt-5.6-cyber"
+  "motif-technologies/motif-3"
 ];
