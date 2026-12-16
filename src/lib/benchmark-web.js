@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-15";
+export const BENCHMARK_FETCHED_AT = "2026-12-16";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -12,9 +12,9 @@ export const BENCHMARK_SOURCES = {
     "home": "https://lmarena.ai/leaderboard/webdev",
     "metric": "elo",
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
-    "matched": 129,
-    "total": 169,
-    "newestModelCovered": "2026-12-11"
+    "matched": 132,
+    "total": 171,
+    "newestModelCovered": "2026-12-15"
   },
   "vectara": {
     "label": "Vectara Hallucination",
@@ -30,15 +30,15 @@ export const BENCHMARK_SOURCES = {
 export const BENCHMARK_WEB = {
   "openai/gpt-6.3-astra": {
     "webdev": {
-      "elo": 1951,
-      "votes": 1576,
+      "elo": 1949,
+      "votes": 1727,
       "as": "GPT-6.3 Astra (Max)"
     }
   },
   "anthropic/claude-opus-5.5": {
     "webdev": {
       "elo": 1818,
-      "votes": 6292,
+      "votes": 6333,
       "as": "Claude Opus 5.5 (Max)"
     },
     "vectara": {
@@ -51,28 +51,28 @@ export const BENCHMARK_WEB = {
   "anthropic/claude-fable-5.2": {
     "webdev": {
       "elo": 1817,
-      "votes": 3259,
+      "votes": 3333,
       "as": "Claude Fable 5.2 (xHigh)"
     }
   },
   "openai/gpt-6.2-astra": {
     "webdev": {
-      "elo": 1774,
-      "votes": 4001,
+      "elo": 1776,
+      "votes": 4094,
       "as": "GPT-6.2 Astra (Max)"
     }
   },
   "anthropic/claude-sonnet-5.5": {
     "webdev": {
       "elo": 1771,
-      "votes": 8432,
+      "votes": 8426,
       "as": "Claude Sonnet 5.5 (xHigh)"
     }
   },
   "openai/gpt-6-astra": {
     "webdev": {
-      "elo": 1765,
-      "votes": 10981,
+      "elo": 1766,
+      "votes": 11005,
       "as": "GPT-6 Astra (Max)"
     },
     "vectara": {
@@ -84,85 +84,98 @@ export const BENCHMARK_WEB = {
   },
   "google/gemini-4-carbon": {
     "webdev": {
-      "elo": 1759,
-      "votes": 4719,
+      "elo": 1758,
+      "votes": 4819,
       "as": "Gemini 4 Carbon (High)"
     }
   },
   "google/gemini-4-neon": {
     "webdev": {
-      "elo": 1757,
-      "votes": 4572,
+      "elo": 1758,
+      "votes": 4673,
       "as": "Gemini 4 Neon (xHigh)"
     }
   },
   "openai/gpt-6.2-sol": {
     "webdev": {
-      "elo": 1754,
-      "votes": 4016,
+      "elo": 1755,
+      "votes": 4088,
       "as": "GPT-6.2 Sol (Max)"
     }
   },
   "openai/gpt-6.1-sol": {
     "webdev": {
-      "elo": 1749,
-      "votes": 8041,
+      "elo": 1750,
+      "votes": 8080,
       "as": "GPT-6.1 Sol (Max)"
     }
   },
   "anthropic/claude-fable-5.1": {
     "webdev": {
       "elo": 1743,
-      "votes": 12024,
+      "votes": 12012,
       "as": "Claude Fable 5.1 (Max)"
     }
   },
   "qwen/qwen4-max": {
     "webdev": {
-      "elo": 1741,
-      "votes": 2669,
+      "elo": 1739,
+      "votes": 2773,
       "as": "Qwen4-Max (xHigh)"
     }
   },
   "minimax/minimax-m4": {
     "webdev": {
-      "elo": 1733,
-      "votes": 2589,
+      "elo": 1732,
+      "votes": 2668,
       "as": "MiniMax-M4"
+    }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+    "webdev": {
+      "elo": 1710,
+      "votes": 1146,
+      "as": "DeepSeek-V4.1-Flash-20261214 (Max)"
+    },
+    "vectara": {
+      "hallucination": 4.2,
+      "factual": 95.8,
+      "answerRate": 99.9,
+      "as": "deepseek-ai/DeepSeek-V4.1-Flash"
     }
   },
   "google/gemini-4-hydrogen": {
     "webdev": {
       "elo": 1701,
-      "votes": 4144,
+      "votes": 4222,
       "as": "Gemini 4 Hydrogen (xHigh)"
-    }
-  },
-  "z-ai/glm-5.4": {
-    "webdev": {
-      "elo": 1693,
-      "votes": 3351,
-      "as": "GLM-5.4 (Max)"
     }
   },
   "openai/gpt-6.1-terra": {
     "webdev": {
       "elo": 1692,
-      "votes": 7052,
+      "votes": 7116,
       "as": "GPT-6.1 Terra (Max)"
     }
   },
   "anthropic/claude-opus-5": {
     "webdev": {
       "elo": 1692,
-      "votes": 19348,
+      "votes": 19176,
       "as": "Claude Opus 5 (Max)"
+    }
+  },
+  "z-ai/glm-5.4": {
+    "webdev": {
+      "elo": 1691,
+      "votes": 3439,
+      "as": "GLM-5.4 (Max)"
     }
   },
   "google/gemini-4-argon": {
     "webdev": {
-      "elo": 1685,
-      "votes": 7872,
+      "elo": 1684,
+      "votes": 7905,
       "as": "Gemini 4 Argon (High)"
     },
     "vectara": {
@@ -174,15 +187,15 @@ export const BENCHMARK_WEB = {
   },
   "moonshotai/kimi-k3.1-pro": {
     "webdev": {
-      "elo": 1682,
-      "votes": 7626,
+      "elo": 1683,
+      "votes": 7637,
       "as": "Kimi K3.1 Pro (Max)"
     }
   },
   "openai/gpt-6-sol": {
     "webdev": {
       "elo": 1673,
-      "votes": 9998,
+      "votes": 10010,
       "as": "GPT-6 Sol (Max)"
     },
     "vectara": {
@@ -195,111 +208,105 @@ export const BENCHMARK_WEB = {
   "moonshotai/kimi-k3": {
     "webdev": {
       "elo": 1660,
-      "votes": 24814,
+      "votes": 24765,
       "as": "Kimi K3 (Max)"
-    }
-  },
-  "deepseek/deepseek-v4.1-flash": {
-    "webdev": {
-      "elo": 1656,
-      "votes": 25011,
-      "as": "DeepSeek-V4.1-Flash-20261017 (Max)"
-    },
-    "vectara": {
-      "hallucination": 4.2,
-      "factual": 95.8,
-      "answerRate": 99.9,
-      "as": "deepseek-ai/DeepSeek-V4.1-Flash"
     }
   },
   "tencent/hy4": {
     "webdev": {
-      "elo": 1653,
-      "votes": 5749,
+      "elo": 1652,
+      "votes": 5775,
       "as": "Hy4"
     }
   },
   "meta/muse-spark-1.3": {
     "webdev": {
-      "elo": 1652,
-      "votes": 15260,
+      "elo": 1651,
+      "votes": 15234,
       "as": "Muse Spark 1.3 (Max)"
     }
   },
   "meta/muse-ember-1.1:free": {
     "webdev": {
-      "elo": 1646,
-      "votes": 1645,
+      "elo": 1645,
+      "votes": 1626,
       "as": "Muse Ember 1.1 (Max)"
     }
   },
   "meta/muse-wonder": {
     "webdev": {
       "elo": 1642,
-      "votes": 8398,
+      "votes": 8448,
       "as": "Muse Wonder (Max)"
     }
   },
   "x-ai/grok-4.7": {
     "webdev": {
-      "elo": 1640,
-      "votes": 10946,
+      "elo": 1641,
+      "votes": 10948,
       "as": "Grok 4.7 (xHigh)"
     }
   },
   "thinkingmachines/inkling-2-small": {
     "webdev": {
       "elo": 1639,
-      "votes": 1225,
+      "votes": 1210,
       "as": "Inkling 2 Small"
     }
   },
   "xiaomi/mimo-v2.6-flash": {
     "webdev": {
-      "elo": 1636,
-      "votes": 11528,
+      "elo": 1635,
+      "votes": 11512,
       "as": "MiMo-V2.6-Flash"
+    }
+  },
+  "qwen/qwen3.8-flash-next": {
+    "webdev": {
+      "elo": 1626,
+      "votes": 13786,
+      "as": "Qwen3.8-Flash-Next"
     }
   },
   "xiaomi/mimo-v2.6-pro": {
     "webdev": {
       "elo": 1626,
-      "votes": 12307,
+      "votes": 12427,
       "as": "MiMo-V2.6-Pro"
     }
   },
   "anthropic/claude-fable-5": {
     "webdev": {
       "elo": 1625,
-      "votes": 16742,
+      "votes": 16605,
       "as": "Claude Fable 5 (High)"
     }
   },
   "z-ai/glm-5.3": {
     "webdev": {
       "elo": 1622,
-      "votes": 15530,
+      "votes": 15503,
       "as": "GLM-5.3 (Max)"
     }
   },
   "x-ai/grok-4.6": {
     "webdev": {
-      "elo": 1619,
-      "votes": 12020,
+      "elo": 1618,
+      "votes": 11913,
       "as": "Grok 4.6 (High)"
     }
   },
   "baidu/ernie-5.5-flash-preview": {
     "webdev": {
       "elo": 1617,
-      "votes": 1358,
+      "votes": 1352,
       "as": "Ernie 5.5 Flash Preview"
     }
   },
   "openai/gpt-5.6-sol": {
     "webdev": {
       "elo": 1616,
-      "votes": 18656,
+      "votes": 18544,
       "as": "GPT-5.6 Sol (xHigh, Codex Harness)"
     },
     "vectara": {
@@ -312,7 +319,7 @@ export const BENCHMARK_WEB = {
   "z-ai/glm-5.3-flash": {
     "webdev": {
       "elo": 1613,
-      "votes": 26673,
+      "votes": 26574,
       "as": "GLM-5.3-Flash"
     },
     "vectara": {
@@ -325,7 +332,7 @@ export const BENCHMARK_WEB = {
   "z-ai/glm-5.2": {
     "webdev": {
       "elo": 1608,
-      "votes": 17742,
+      "votes": 17607,
       "as": "GLM-5.2 (Max)"
     },
     "vectara": {
@@ -338,35 +345,35 @@ export const BENCHMARK_WEB = {
   "anthropic/claude-haiku-5.5": {
     "webdev": {
       "elo": 1595,
-      "votes": 11496,
+      "votes": 11852,
       "as": "Claude Haiku 5.5 (High)"
     }
   },
   "qwen/qwen3.8-27b": {
     "webdev": {
       "elo": 1591,
-      "votes": 23300,
+      "votes": 23036,
       "as": "Qwen3.8-27B"
     }
   },
   "google/gemini-3.7-flash": {
     "webdev": {
       "elo": 1589,
-      "votes": 14401,
+      "votes": 14273,
       "as": "Gemini 3.7 Flash (High)"
     }
   },
   "google/gemini-3.8-flash": {
     "webdev": {
-      "elo": 1585,
-      "votes": 16946,
+      "elo": 1584,
+      "votes": 16919,
       "as": "Gemini 3.8 Flash (High)"
     }
   },
   "deepseek/deepseek-v4-flash": {
     "webdev": {
       "elo": 1582,
-      "votes": 4786,
+      "votes": 4757,
       "as": "DeepSeek-V4-Flash (High)"
     },
     "vectara": {
@@ -376,23 +383,10 @@ export const BENCHMARK_WEB = {
       "as": "deepseek-ai/DeepSeek-V4-Flash"
     }
   },
-  "minimax/minimax-m3.1-flash": {
-    "webdev": {
-      "elo": 1582,
-      "votes": 7680,
-      "as": "MiniMax-M3.1-Flash"
-    },
-    "vectara": {
-      "hallucination": 11,
-      "factual": 89,
-      "answerRate": 100,
-      "as": "MiniMaxAI/minimax-m3.1-flash"
-    }
-  },
   "deepseek/deepseek-v4-pro": {
     "webdev": {
       "elo": 1582,
-      "votes": 4578,
+      "votes": 4525,
       "as": "DeepSeek-V4-Pro (High, 20260813)"
     },
     "vectara": {
@@ -402,45 +396,65 @@ export const BENCHMARK_WEB = {
       "as": "deepseek-ai/DeepSeek-V4-Pro"
     }
   },
+  "minimax/minimax-m3.1-flash": {
+    "webdev": {
+      "elo": 1582,
+      "votes": 7716,
+      "as": "MiniMax-M3.1-Flash"
+    },
+    "vectara": {
+      "hallucination": 11,
+      "factual": 89,
+      "answerRate": 100,
+      "as": "MiniMaxAI/minimax-m3.1-flash"
+    }
+  },
   "meta/muse-ember": {
     "webdev": {
-      "elo": 1581,
-      "votes": 12322,
+      "elo": 1582,
+      "votes": 13703,
       "as": "Muse Ember (Max)"
     }
   },
   "openai/gpt-6-luna": {
     "webdev": {
-      "elo": 1579,
-      "votes": 35196,
+      "elo": 1580,
+      "votes": 35315,
       "as": "GPT-6 Luna (Max)"
     }
   },
   "stepfun/step-5": {
     "webdev": {
-      "elo": 1577,
-      "votes": 9613,
+      "elo": 1579,
+      "votes": 9598,
       "as": "Step 5 Preview (High)"
+    }
+  },
+  "tencent/hy4-flash": {
+    "webdev": {
+      "elo": 1578,
+      "votes": 3471,
+      "as": "Hy4 Flash"
     }
   },
   "qwen/qwen4-35b-a3b": {
     "webdev": {
       "elo": 1565,
-      "votes": 1074,
+      "votes": 1068,
       "as": "Qwen4-35B-A3B"
     }
   },
   "thinkingmachines/inkling-2-mini": {
     "webdev": {
-      "elo": 1562,
-      "votes": 3040,
+      "elo": 1560,
+      "votes": 3111,
       "as": "Inkling 2 Mini"
     }
   },
   "anthropic/claude-opus-4.7": {
     "webdev": {
       "elo": 1558,
-      "votes": 17427,
+      "votes": 17364,
       "as": "Claude Opus 4.7 (High)"
     },
     "vectara": {
@@ -453,21 +467,21 @@ export const BENCHMARK_WEB = {
   "anthropic/claude-opus-4.8": {
     "webdev": {
       "elo": 1556,
-      "votes": 17813,
+      "votes": 17717,
       "as": "Claude Opus 4.8 (High)"
     }
   },
   "x-ai/grok-4.5": {
     "webdev": {
       "elo": 1553,
-      "votes": 10690,
+      "votes": 10634,
       "as": "Grok 4.5"
     }
   },
   "anthropic/claude-opus-4.6": {
     "webdev": {
-      "elo": 1547,
-      "votes": 18911,
+      "elo": 1546,
+      "votes": 18841,
       "as": "Claude Opus 4.6 (High)"
     },
     "vectara": {
@@ -480,42 +494,42 @@ export const BENCHMARK_WEB = {
   "meta/muse-spark-1.1": {
     "webdev": {
       "elo": 1541,
-      "votes": 7738,
+      "votes": 7702,
       "as": "Muse Spark 1.1"
     }
   },
   "anthropic/claude-sonnet-5": {
     "webdev": {
       "elo": 1540,
-      "votes": 16568,
+      "votes": 16459,
       "as": "Claude Sonnet 5 (High)"
     }
   },
   "google/gemini-3.6-flash": {
     "webdev": {
       "elo": 1538,
-      "votes": 8424,
+      "votes": 8383,
       "as": "Gemini 3.6 Flash (High)"
     }
   },
   "meta/muse-spark-1.2": {
     "webdev": {
       "elo": 1534,
-      "votes": 2097,
+      "votes": 2090,
       "as": "Muse Spark 1.2 (xHigh)"
     }
   },
   "meta/muse-spark-open": {
     "webdev": {
       "elo": 1524,
-      "votes": 2306,
+      "votes": 2297,
       "as": "Muse Spark Open (Max)"
     }
   },
   "anthropic/claude-sonnet-4.6": {
     "webdev": {
       "elo": 1522,
-      "votes": 22389,
+      "votes": 22279,
       "as": "Claude Sonnet 4.6"
     },
     "vectara": {
@@ -528,28 +542,28 @@ export const BENCHMARK_WEB = {
   "openai/gpt-5.6-terra": {
     "webdev": {
       "elo": 1521,
-      "votes": 15260,
+      "votes": 15139,
       "as": "GPT-5.6 Terra (xHigh, Codex Harness)"
     }
   },
   "openai/gpt-5.6-luna": {
     "webdev": {
       "elo": 1520,
-      "votes": 12071,
+      "votes": 12009,
       "as": "GPT-5.6 Luna (xHigh, Codex Harness)"
     }
   },
   "qwen/qwen3.7-max": {
     "webdev": {
       "elo": 1516,
-      "votes": 8689,
+      "votes": 8663,
       "as": "Qwen3.7-Max (20260517)"
     }
   },
   "openai/gpt-5.5": {
     "webdev": {
       "elo": 1512,
-      "votes": 15246,
+      "votes": 15189,
       "as": "GPT-5.5 (xHigh, Codex Harness)"
     },
     "vectara": {
@@ -562,7 +576,7 @@ export const BENCHMARK_WEB = {
   "moonshotai/kimi-k2.6": {
     "webdev": {
       "elo": 1509,
-      "votes": 9964,
+      "votes": 9932,
       "as": "Kimi K2.6"
     },
     "vectara": {
@@ -575,21 +589,21 @@ export const BENCHMARK_WEB = {
   "z-ai/glm-5.1": {
     "webdev": {
       "elo": 1509,
-      "votes": 10455,
+      "votes": 10391,
       "as": "GLM-5.1"
     }
   },
   "google/gemini-3.5-flash": {
     "webdev": {
       "elo": 1500,
-      "votes": 9068,
+      "votes": 9011,
       "as": "Gemini 3.5 Flash (High)"
     }
   },
   "anthropic/claude-opus-4.5": {
     "webdev": {
       "elo": 1494,
-      "votes": 10939,
+      "votes": 10886,
       "as": "Claude Opus 4.5 (High, 32K, 20251101)"
     },
     "vectara": {
@@ -602,7 +616,7 @@ export const BENCHMARK_WEB = {
   "minimax/minimax-m3": {
     "webdev": {
       "elo": 1484,
-      "votes": 20822,
+      "votes": 20658,
       "as": "MiniMax-M3"
     },
     "vectara": {
@@ -614,22 +628,22 @@ export const BENCHMARK_WEB = {
   },
   "moonshotai/kimi-k2.7-code": {
     "webdev": {
-      "elo": 1475,
-      "votes": 4850,
+      "elo": 1474,
+      "votes": 4840,
       "as": "Kimi K2.7 Code"
     }
   },
   "qwen/qwen3.6-plus": {
     "webdev": {
       "elo": 1462,
-      "votes": 18155,
+      "votes": 18072,
       "as": "Qwen3.6-Plus"
     }
   },
   "openai/gpt-5.4": {
     "webdev": {
       "elo": 1462,
-      "votes": 1335,
+      "votes": 1329,
       "as": "GPT-5.4 (High, Codex Harness)"
     },
     "vectara": {
@@ -642,7 +656,7 @@ export const BENCHMARK_WEB = {
   "google/gemini-3.1-pro-preview": {
     "webdev": {
       "elo": 1447,
-      "votes": 23683,
+      "votes": 23613,
       "as": "Gemini 3.1 Pro Preview"
     },
     "vectara": {
@@ -655,7 +669,7 @@ export const BENCHMARK_WEB = {
   "google/gemini-3-flash-preview": {
     "webdev": {
       "elo": 1440,
-      "votes": 10773,
+      "votes": 10724,
       "as": "Gemini 3 Flash"
     },
     "vectara": {
@@ -668,14 +682,14 @@ export const BENCHMARK_WEB = {
   "reflection/beam-1.0-501b-a23b": {
     "webdev": {
       "elo": 1438,
-      "votes": 2443,
+      "votes": 2421,
       "as": "Beam 1.0 501B A23B"
     }
   },
   "moonshotai/kimi-k2.5": {
     "webdev": {
-      "elo": 1437,
-      "votes": 19708,
+      "elo": 1436,
+      "votes": 19619,
       "as": "Kimi K2.5 (Thinking)"
     },
     "vectara": {
@@ -688,14 +702,14 @@ export const BENCHMARK_WEB = {
   "z-ai/glm-4.7": {
     "webdev": {
       "elo": 1436,
-      "votes": 3977,
+      "votes": 3919,
       "as": "GLM-4.7"
     }
   },
   "z-ai/glm-5": {
     "webdev": {
       "elo": 1435,
-      "votes": 7407,
+      "votes": 7379,
       "as": "GLM-5"
     },
     "vectara": {
@@ -707,8 +721,8 @@ export const BENCHMARK_WEB = {
   },
   "google/gemini-3.5-flash-lite": {
     "webdev": {
-      "elo": 1434,
-      "votes": 230,
+      "elo": 1435,
+      "votes": 228,
       "as": "Gemini 3.5 Flash-Lite"
     }
   },
@@ -722,49 +736,49 @@ export const BENCHMARK_WEB = {
   "openai/gpt-5": {
     "webdev": {
       "elo": 1418,
-      "votes": 3075,
+      "votes": 3072,
       "as": "GPT-5 (Medium)"
     }
   },
   "thinkingmachines/inkling": {
     "webdev": {
       "elo": 1414,
-      "votes": 16988,
+      "votes": 16863,
       "as": "Inkling"
     }
   },
   "thinkingmachines/inkling-small": {
     "webdev": {
       "elo": 1408,
-      "votes": 5171,
+      "votes": 5134,
       "as": "Inkling-Small"
     }
   },
   "openai/gpt-5.3-codex": {
     "webdev": {
       "elo": 1406,
-      "votes": 2625,
+      "votes": 2618,
       "as": "GPT-5.3-Codex (Codex Harness)"
     }
   },
   "qwen/qwen3.5-397b-a17b": {
     "webdev": {
       "elo": 1400,
-      "votes": 20706,
+      "votes": 20618,
       "as": "Qwen3.5-397B-A17B"
     }
   },
   "minimax/minimax-m2.7": {
     "webdev": {
       "elo": 1398,
-      "votes": 15621,
+      "votes": 15536,
       "as": "MiniMax-M2.7"
     }
   },
   "openai/gpt-5.4-mini": {
     "webdev": {
       "elo": 1398,
-      "votes": 11727,
+      "votes": 11672,
       "as": "GPT-5.4 mini (High)"
     },
     "vectara": {
@@ -777,14 +791,14 @@ export const BENCHMARK_WEB = {
   "openai/gpt-5.1": {
     "webdev": {
       "elo": 1397,
-      "votes": 4877,
+      "votes": 4855,
       "as": "GPT-5.1 (Medium)"
     }
   },
   "anthropic/claude-sonnet-4.5": {
     "webdev": {
       "elo": 1394,
-      "votes": 13133,
+      "votes": 13088,
       "as": "Claude Sonnet 4.5 (High, 32K, 20250929)"
     },
     "vectara": {
@@ -797,7 +811,7 @@ export const BENCHMARK_WEB = {
   "anthropic/claude-opus-4.1": {
     "webdev": {
       "elo": 1391,
-      "votes": 6873,
+      "votes": 6849,
       "as": "Claude Opus 4.1 (20250805)"
     },
     "vectara": {
@@ -810,14 +824,14 @@ export const BENCHMARK_WEB = {
   "minimax/minimax-m2.5": {
     "webdev": {
       "elo": 1386,
-      "votes": 7564,
+      "votes": 7521,
       "as": "MiniMax-M2.5"
     }
   },
   "google/gemma-4-31b-it": {
     "webdev": {
       "elo": 1371,
-      "votes": 16434,
+      "votes": 16277,
       "as": "Gemma 4 31B"
     },
     "vectara": {
@@ -830,14 +844,14 @@ export const BENCHMARK_WEB = {
   "upstage/solar-pro4": {
     "webdev": {
       "elo": 1369,
-      "votes": 4451,
+      "votes": 4432,
       "as": "Solar Pro 4"
     }
   },
   "deepseek/deepseek-v3.2": {
     "webdev": {
       "elo": 1363,
-      "votes": 6857,
+      "votes": 6799,
       "as": "DeepSeek-V3.2 (Thinking)"
     },
     "vectara": {
@@ -849,8 +863,8 @@ export const BENCHMARK_WEB = {
   },
   "qwen/qwen3.5-122b-a10b": {
     "webdev": {
-      "elo": 1361,
-      "votes": 8167,
+      "elo": 1360,
+      "votes": 8131,
       "as": "Qwen3.5-122B-A10B"
     },
     "vectara": {
@@ -863,7 +877,7 @@ export const BENCHMARK_WEB = {
   "google/gemma-4-26b-a4b-it": {
     "webdev": {
       "elo": 1358,
-      "votes": 1484,
+      "votes": 1478,
       "as": "Gemma 4 26B A4B"
     },
     "vectara": {
@@ -876,7 +890,7 @@ export const BENCHMARK_WEB = {
   "qwen/qwen3.5-27b": {
     "webdev": {
       "elo": 1358,
-      "votes": 7703,
+      "votes": 7683,
       "as": "Qwen3.5-27B"
     },
     "vectara": {
@@ -889,14 +903,14 @@ export const BENCHMARK_WEB = {
   "x-ai/grok-4.3": {
     "webdev": {
       "elo": 1358,
-      "votes": 14574,
+      "votes": 14517,
       "as": "Grok 4.3"
     }
   },
   "z-ai/glm-4.6": {
     "webdev": {
       "elo": 1342,
-      "votes": 6712,
+      "votes": 6684,
       "as": "GLM-4.6"
     },
     "vectara": {
@@ -909,21 +923,21 @@ export const BENCHMARK_WEB = {
   "openai/gpt-5.2-codex": {
     "webdev": {
       "elo": 1339,
-      "votes": 6647,
+      "votes": 6631,
       "as": "GPT-5.2-Codex"
     }
   },
   "openai/gpt-5.1-codex": {
     "webdev": {
       "elo": 1338,
-      "votes": 4964,
+      "votes": 4938,
       "as": "GPT-5.1-Codex"
     }
   },
   "anthropic/claude-haiku-4.5": {
     "webdev": {
       "elo": 1330,
-      "votes": 28596,
+      "votes": 28488,
       "as": "Claude Haiku 4.5 (20251001)"
     },
     "vectara": {
@@ -936,14 +950,14 @@ export const BENCHMARK_WEB = {
   "mistralai/mistral-medium-3-5": {
     "webdev": {
       "elo": 1263,
-      "votes": 2256,
+      "votes": 2236,
       "as": "Mistral Medium 3.5"
     }
   },
   "google/gemini-3.1-flash-lite": {
     "webdev": {
       "elo": 1256,
-      "votes": 14158,
+      "votes": 14110,
       "as": "Gemini 3.1 Flash-Lite Preview"
     },
     "vectara": {
@@ -956,7 +970,7 @@ export const BENCHMARK_WEB = {
   "qwen/qwen3.5-35b-a3b": {
     "webdev": {
       "elo": 1253,
-      "votes": 1609,
+      "votes": 1604,
       "as": "Qwen3.5-35B-A3B"
     },
     "vectara": {
@@ -976,7 +990,7 @@ export const BENCHMARK_WEB = {
   "google/gemini-2.5-pro-preview": {
     "webdev": {
       "elo": 1227,
-      "votes": 2702,
+      "votes": 2696,
       "as": "Gemini 2.5 Pro"
     },
     "vectara": {
@@ -1189,10 +1203,6 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "webdev",
     "model": "Qwen3.8-Max (0902)"
-  },
-  {
-    "source": "webdev",
-    "model": "Qwen3.8-Flash-Next"
   },
   {
     "source": "webdev",
@@ -1493,10 +1503,17 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "inceptionlabs/mercury-2"
+  },
+  {
+    "source": "vectara",
+    "model": "MiniMaxAI/minimax-m2p7"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
+  "google/lyria-4",
+  "juice/juice-1",
+  "scaledown/toolcall-fast:free",
   "deepseek/deepseek-v4.1-flash-1214",
   "deepseek/deepseek-v4.1-flash-1214:batch",
   "openai/gpt-6.3-astra:batch",
@@ -1521,7 +1538,6 @@ export const BENCHMARK_UNCOVERED = [
   "openai/gpt-6.2-sol-pro",
   "openai/gpt-6.2-sol-pro:batch",
   "openai/gpt-6.2-sol:batch",
-  "tencent/hy4-flash",
   "inclusionai/ling-3.2-flash",
   "google/gemini-4-hydrogen:batch",
   "baidu/ernie-light-dt-1.0-intl",
@@ -1534,7 +1550,5 @@ export const BENCHMARK_UNCOVERED = [
   "kt/midm-k-3.0-pro",
   "openrouter/auto",
   "openrouter/auto-code",
-  "google/gemini-omni-1.1-flash",
-  "ricursiveai/ripple-65b-preview",
-  "motif-technologies/motif-3"
+  "google/gemini-omni-1.1-flash"
 ];
