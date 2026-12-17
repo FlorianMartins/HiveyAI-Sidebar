@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-16";
+export const BENCHMARK_FETCHED_AT = "2026-12-17";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -12,9 +12,9 @@ export const BENCHMARK_SOURCES = {
     "home": "https://lmarena.ai/leaderboard/webdev",
     "metric": "elo",
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
-    "matched": 132,
+    "matched": 131,
     "total": 171,
-    "newestModelCovered": "2026-12-15"
+    "newestModelCovered": "2026-12-11"
   },
   "vectara": {
     "label": "Vectara Hallucination",
@@ -226,7 +226,7 @@ export const BENCHMARK_WEB = {
       "as": "Muse Spark 1.3 (Max)"
     }
   },
-  "meta/muse-ember-1.1:free": {
+  "meta/muse-ember-1.1": {
     "webdev": {
       "elo": 1645,
       "votes": 1626,
@@ -259,13 +259,6 @@ export const BENCHMARK_WEB = {
       "elo": 1635,
       "votes": 11512,
       "as": "MiMo-V2.6-Flash"
-    }
-  },
-  "qwen/qwen3.8-flash-next": {
-    "webdev": {
-      "elo": 1626,
-      "votes": 13786,
-      "as": "Qwen3.8-Flash-Next"
     }
   },
   "xiaomi/mimo-v2.6-pro": {
@@ -1206,6 +1199,10 @@ export const BENCHMARK_UNMATCHED = [
   },
   {
     "source": "webdev",
+    "model": "Qwen3.8-Flash-Next"
+  },
+  {
+    "source": "webdev",
     "model": "Ergo"
   },
   {
@@ -1503,10 +1500,6 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "inceptionlabs/mercury-2"
-  },
-  {
-    "source": "vectara",
-    "model": "MiniMaxAI/minimax-m2p7"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
