@@ -125,6 +125,7 @@ export const PROVIDERS = {
       ["nvidia/nemotron-3.5-lightning:free", "Nemotron 3.5 Lightning — free"],
       ["nvidia/nemotron-3-ultra-550b-a55b:free", "Nemotron 3 Ultra — free"],
       ["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "Nemotron 3 Nano Omni — free (reasoning)"],
+      ["prime-intellect/intellect-4:free", "INTELLECT-4 — free"],
       ["scaledown/toolcall-fast:free", "Toolcall Fast — free"],
       ["~recursive/flint-latest:free", "Flint Latest — free"],
       ["recursive/flint-v1.1:free", "Flint 1.1 — free"],
@@ -139,9 +140,9 @@ export const PROVIDERS = {
       ["openai/gpt-6.3-astra", "GPT-6.3 Astra (paid)"],
       ["openai/gpt-6.2-astra-pro", "GPT-6.2 Astra Pro (paid)"],
       ["openai/gpt-6.2-astra", "GPT-6.2 Astra (paid)"],
+      ["google/gemini-helium", "Gemini Helium (paid)"],
       ["google/gemini-4-neon", "Gemini 4 Neon (paid)"],
       ["google/gemini-4-hydrogen", "Gemini 4 Hydrogen (paid)"],
-      ["google/gemini-4-carbon", "Gemini 4 Carbon (paid)"],
       ["x-ai/grok-4.7", "Grok 4.7 (paid)"],
       ["x-ai/grok-4.6", "Grok 4.6 (paid)"],
       ["x-ai/grok-4.5", "Grok 4.5 (paid)"],
@@ -159,7 +160,7 @@ export const PROVIDERS = {
       ["z-ai/glm-5.3-prime", "GLM 5.3 Prime (paid)"],
       ["moonshotai/kimi-k3.1-pro", "Kimi K3.1 Pro (paid)"],
       ["moonshotai/kimi-k3", "Kimi K3 (paid)"],
-      ["moonshotai/kimi-k2.7-code", "Kimi K2.7 Code (paid)"],
+      ["moonshotai/kimi-k3:tee", "Kimi K3 (TEE) (paid)"],
     ],
     // <models:openrouter:end>
   },
@@ -175,11 +176,11 @@ export const PROVIDERS = {
     // auto-maintained by scripts/update-models.mjs (daily)
     // <models:google:start>
     models: [
+      ["gemini-helium", "Gemini Helium"],
       ["gemini-4-neon", "Gemini 4 Neon"],
       ["gemini-4-hydrogen", "Gemini 4 Hydrogen"],
       ["gemini-4-carbon", "Gemini 4 Carbon"],
       ["gemini-omni-1.2-flash", "Gemini Omni 1.2 Flash"],
-      ["gemini-omni-1.1-flash", "Gemini Omni 1.1 Flash"],
       ["gemini-nano-banana-3", "Nano Banana 3"],
     ],
     // <models:google:end>
