@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-19";
+export const BENCHMARK_FETCHED_AT = "2026-12-20";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -1506,6 +1506,7 @@ export const BENCHMARK_UNMATCHED = [
 export const BENCHMARK_UNCOVERED = [
   "prime-intellect/intellect-4",
   "prime-intellect/intellect-4:free",
+  "meta/muse-glimmer-1.5",
   "google/gemini-helium:batch",
   "mistralai/mistral-5-flash",
   "mistralai/mistral-5-nano",
@@ -1518,6 +1519,7 @@ export const BENCHMARK_UNCOVERED = [
   "deepseek/deepseek-v4.1-flash-1214:tee",
   "openai/gpt-6.3-astra:batch",
   "google/gemini-nano-banana-3",
+  "qwen/qwen4-35b-a3b:batch",
   "qwen/qwen4-35b-a3b:tee",
   "recursive/flint-v1.1:free",
   "amazon/ergo-1.0",
@@ -1541,7 +1543,5 @@ export const BENCHMARK_UNCOVERED = [
   "openai/gpt-6.2-sol:batch",
   "inclusionai/ling-3.2-flash",
   "google/gemini-4-hydrogen:batch",
-  "baidu/ernie-light-dt-1.0-intl",
-  "google/gemini-4-carbon:batch",
-  "anthropic/claude-fable-5.2:batch"
+  "baidu/ernie-light-dt-1.0-intl"
 ];
