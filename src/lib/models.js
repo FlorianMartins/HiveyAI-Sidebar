@@ -45,11 +45,11 @@ export const PROVIDERS = {
     // auto-maintained by scripts/update-models.mjs (daily)
     // <models:anthropic:start>
     models: [
+      ["claude-opus-5-6", "Claude Opus 5.6"],
+      ["claude-sonnet-5-6", "Claude Sonnet 5.6"],
       ["claude-fable-5-2", "Claude Fable 5.2"],
       ["claude-mythos-5-2", "Claude Mythos 5.2"],
       ["claude-mythos-5", "Claude Mythos 5"],
-      ["claude-mythos-5-1", "Claude Mythos 5.1"],
-      ["claude-sonnet-5-5", "Claude Sonnet 5.5"],
       ["claude-haiku-5-5", "Claude Haiku 5.5"],
     ],
     // <models:anthropic:end>
@@ -72,12 +72,12 @@ export const PROVIDERS = {
     // auto-maintained by scripts/update-models.mjs (daily)
     // <models:openai:start>
     models: [
+      ["gpt-6.2-cyber", "GPT-6.2 Cyber"],
       ["gpt-6.3-astra", "GPT-6.3 Astra"],
       ["gpt-6.2-astra-pro", "GPT-6.2 Astra Pro"],
       ["gpt-6.2-astra", "GPT-6.2 Astra"],
       ["gpt-6.2-sol-pro", "GPT-6.2 Sol Pro"],
       ["gpt-6.2-sol", "GPT-6.2 Sol"],
-      ["gpt-5.6-cyber", "GPT-5.6 Cyber"],
       ["gpt-5.4-nano", "GPT-5.4 Nano"],
     ],
     // <models:openai:end>
@@ -134,12 +134,12 @@ export const PROVIDERS = {
       ["~z-ai/glm-latest:free", "GLM Latest — free"],
       ["z-ai/glm-5.3:free", "GLM 5.3 — free"],
       ["openrouter/free", "Free Models Router — free"],
+      ["anthropic/claude-opus-5.6", "Claude Opus 5.6 (paid)"],
+      ["anthropic/claude-sonnet-5.6", "Claude Sonnet 5.6 (paid)"],
       ["anthropic/claude-fable-5.2", "Claude Fable 5.2 (paid)"],
-      ["anthropic/claude-mythos-5.2", "Claude Mythos 5.2 (paid)"],
-      ["anthropic/claude-mythos-5", "Claude Mythos 5 (paid)"],
+      ["openai/gpt-6.2-cyber", "GPT-6.2 Cyber (paid)"],
       ["openai/gpt-6.3-astra", "GPT-6.3 Astra (paid)"],
       ["openai/gpt-6.2-astra-pro", "GPT-6.2 Astra Pro (paid)"],
-      ["openai/gpt-6.2-astra", "GPT-6.2 Astra (paid)"],
       ["google/gemini-helium", "Gemini Helium (paid)"],
       ["google/gemini-4-neon", "Gemini 4 Neon (paid)"],
       ["google/gemini-4-hydrogen", "Gemini 4 Hydrogen (paid)"],
@@ -159,8 +159,8 @@ export const PROVIDERS = {
       ["z-ai/glm-5.3-flashx-legal", "GLM 5.3 FlashX Legal (paid)"],
       ["z-ai/glm-5.3-prime", "GLM 5.3 Prime (paid)"],
       ["moonshotai/kimi-k3.1-pro", "Kimi K3.1 Pro (paid)"],
+      ["moonshotai/kimi-k3.1-pro:tee", "Kimi K3.1 Pro (TEE) (paid)"],
       ["moonshotai/kimi-k3", "Kimi K3 (paid)"],
-      ["moonshotai/kimi-k3:tee", "Kimi K3 (TEE) (paid)"],
     ],
     // <models:openrouter:end>
   },
