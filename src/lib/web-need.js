@@ -27,6 +27,9 @@ const NO = [
   /\b(code|fonction|function|script|regex|sql|bug|debug|refactor|classe|class|algorithme|algorithm|compile)\b/i,
   /\b(calcule|calculate|compute|combien font|résous|solve|équation|equation|dérivée|integral|intégrale)\b/i,
   /\b(résume|summari[sz]e|explique|explain)\b.{0,30}\b(ce|cette|ces|this|these|le texte|the text|la page|the page|ci-dessous|below|above|ci-dessus)\b/i,
+].map(W);
+// Clear NO for a model that knows the world well, and only for it (see `webNeedRule`'s `small`).
+const NO_KNOWN = [
   // General knowledge, which does not change: a concept, a difference, how something works, a
   // definition. They were all sent to the yes/no question — a paid request on the user's model, for
   // « What are the main differences between TCP and UDP? ». The YES cues above still win (« the
@@ -45,11 +48,16 @@ export function isSmallTalk(text) {
 }
 
 /** "yes" / "no" from the rule alone, "maybe" when it can't tell. */
-export function webNeedRule(text) {
+export function webNeedRule(text, { small = false } = {}) {
   const t = String(text || "").slice(0, 2000);
   if (!t.trim()) return "no";
   if (YES.some((r) => r.test(t))) return "yes";
   if (NO.some((r) => r.test(t))) return "no";
+  // « General knowledge needs no search » holds for a large hosted model, whose search is paid. A 4 GB
+  // model on the user's PC answered « compare la population et la capitale de la Belgique, de la France
+  // et de l'Allemagne » from memory, without a source, and gave France more inhabitants than Germany:
+  // the word « capitale » had ruled the search out. Its search is free; `small` leaves these to it.
+  if (!small && NO_KNOWN.some((r) => r.test(t))) return "no";
   return "maybe";
 }
 

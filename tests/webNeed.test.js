@@ -43,3 +43,12 @@ test("a follow-up is judged with the request before it", async () => {
   assert.match(after, /Overwatch 2/);
   assert.match(after, /Et pour les tanks \?$/);
 });
+
+test("a small local model searches for general knowledge too; work on what is given still does not", () => {
+  for (const q of ["Quelle est la capitale de la France ?", "Compare la population et la capitale de la Belgique, de la France et de l'Allemagne", "Quelle est la différence entre TCP et UDP ?", "Comment fonctionne un moteur diesel ?"]) {
+    assert.equal(webNeedRule(q), "no", q);
+    assert.equal(webNeedRule(q, { small: true }), "maybe", q);
+  }
+  for (const q of ["Écris un poème sur la mer", "Traduis ce texte en anglais", "Calcule 15 % de 240", "Bonjour"])
+    assert.equal(webNeedRule(q, { small: true }), "no", q);
+});

@@ -3269,7 +3269,10 @@ function setMode(next) {
   showSuggestion(CHAT_MODES.includes(next) ? getSession(next).suggestion : null);
   applyModeModel(next); // each tab keeps its own model — restore it before the picker refreshes
   refreshModelUI(); // Image tab lists image models; others list chat models.
-  if (CHAT_MODES.includes(next)) restoreMode(next); // re-attach this tab's own message nodes
+  // Re-attach this tab's own message nodes — when it IS another tab. Selecting the workspace already
+  // shown (Hivey Browser does, with every request from its new tab) emptied the messages and put back
+  // a holder that had never been filled: the conversation stayed saved and vanished from the screen.
+  if (CHAT_MODES.includes(next) && (prev !== next || !els.messages.querySelector(".msg"))) restoreMode(next);
   updatePageBar(); // Page bar is Chat-only — hide it (and its popup) on other tabs
   updateEmptyState();
   // Re-evaluate the ↓ scroll-to-bottom button for the NEW tab's content (it was staying visible after
@@ -4267,7 +4270,13 @@ async function consumePendingAction() {
     const typed = (pendingAction.text || "").trim();
     if (!typed) return;
     // In the Assistant both are the same surface: the agent's turn stays in the conversation.
-    if (IS_EMBED) { setMode("chat"); assistantForceAgent = pendingAction.action === "agent"; }
+    // A request typed in the new tab is a new subject: its own conversation, named after it, instead of
+    // one endless conversation that keeps the name of the first question. Follow-ups are typed in the panel.
+    if (IS_EMBED) {
+      setMode("chat");
+      if (transcript.length && !busy) await newChat();
+      assistantForceAgent = pendingAction.action === "agent";
+    }
     else setMode(pendingAction.action === "agent" ? "agent" : "chat");
     els.input.value = typed;
     await onSend();
@@ -7397,7 +7406,7 @@ function addSideCost(entry, c) {
  * the search runs: the user asked for the web.
  */
 async function decideWeb(text, sel, before) {
-  const rule = webNeedRule(typeof text === "string" ? text : JSON.stringify(text || ""));
+  const rule = webNeedRule(typeof text === "string" ? text : JSON.stringify(text || ""), { small: sel.providerId === HIVEY_LOCAL });
   if (rule !== "maybe") return { search: rule === "yes", by: "rule" };
   // « Et pour les tanks ? » after a tier list the web answered: the follow-up of a search is about the
   // same changing facts. It used to be asked alone, the yes/no model said no, and the answer came from
