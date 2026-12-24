@@ -10,6 +10,17 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Hivey Browser : une question du nouvel onglet ouvre sa propre conversation.** Toutes s'ajoutaient à la même, qui
+  gardait le nom de la première, et la deuxième question effaçait la première de l'écran. Chaque sujet a maintenant
+  sa conversation dans l'historique ; les questions de suivi se tapent dans le panneau.
+- **Hivey Browser : un bouton « Nouvelle conversation »** dans l'en-tête de l'assistant (il était rangé dans le menu).
+- **Hivey Browser : l'historique devient une vraie vue** : toute la hauteur du panneau au lieu d'une conversation et
+  demie, le titre sur deux lignes, et renommer, épingler, partager, exporter, supprimer toujours visibles (ils
+  n'apparaissaient qu'au survol).
+- **Hivey Browser : un tableau plus large que le panneau défile de côté** au lieu d'écraser chaque cellule.
+- **Hivey Browser : le modèle local cherche aussi sur le web pour la culture générale.** « Compare la population et
+  la capitale de la Belgique, de la France et de l'Allemagne » était répondu de mémoire, sans source, et faux.
+  Écrire, traduire, calculer ou reformuler ne lancent toujours pas de recherche.
 - **Hivey Browser : une page ne peut plus détourner l'agent** : après avoir lu une page, il ne quitte son site que
   pour une adresse que vous avez donnée, qu'une recherche a renvoyée ou, si vous lui avez demandé d'agir, un lien
   réel de la page. Il ne tape pas un e-mail, un numéro ou une adresse fournis par la page, et ne presse un bouton
