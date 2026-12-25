@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-24";
+export const BENCHMARK_FETCHED_AT = "2026-12-25";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -12,7 +12,7 @@ export const BENCHMARK_SOURCES = {
     "home": "https://lmarena.ai/leaderboard/webdev",
     "metric": "elo",
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
-    "matched": 134,
+    "matched": 133,
     "total": 177,
     "newestModelCovered": "2026-12-21"
   },
@@ -761,13 +761,6 @@ export const BENCHMARK_WEB = {
       "as": "Inkling"
     }
   },
-  "thinkingmachines/inkling-small": {
-    "webdev": {
-      "elo": 1407,
-      "votes": 5161,
-      "as": "Inkling-Small"
-    }
-  },
   "openai/gpt-5.3-codex": {
     "webdev": {
       "elo": 1406,
@@ -1272,6 +1265,10 @@ export const BENCHMARK_UNMATCHED = [
   },
   {
     "source": "webdev",
+    "model": "Inkling-Small"
+  },
+  {
+    "source": "webdev",
     "model": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)"
   },
   {
@@ -1509,10 +1506,6 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "deepseek-ai/DeepSeek-R1"
-  },
-  {
-    "source": "vectara",
-    "model": "zai-org/glm-4p7"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
