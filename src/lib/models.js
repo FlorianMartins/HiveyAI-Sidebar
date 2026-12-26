@@ -158,9 +158,9 @@ export const PROVIDERS = {
       ["z-ai/glm-5.4", "GLM 5.4 (paid)"],
       ["z-ai/glm-5.3-flashx-legal", "GLM 5.3 FlashX Legal (paid)"],
       ["z-ai/glm-5.3-prime", "GLM 5.3 Prime (paid)"],
+      ["moonshotai/kimi-k3.2-flash", "Kimi K3.2 Flash (paid)"],
       ["moonshotai/kimi-k3.1-pro", "Kimi K3.1 Pro (paid)"],
       ["moonshotai/kimi-k3.1-pro:tee", "Kimi K3.1 Pro (TEE) (paid)"],
-      ["moonshotai/kimi-k3", "Kimi K3 (paid)"],
     ],
     // <models:openrouter:end>
   },

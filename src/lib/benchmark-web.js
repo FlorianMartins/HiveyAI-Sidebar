@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-25";
+export const BENCHMARK_FETCHED_AT = "2026-12-26";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -12,9 +12,9 @@ export const BENCHMARK_SOURCES = {
     "home": "https://lmarena.ai/leaderboard/webdev",
     "metric": "elo",
     "about": "People give two anonymous models the same web-app task and vote for the better result. The score is an Elo rating: higher is better, and only the gaps between models mean something.",
-    "matched": 133,
+    "matched": 134,
     "total": 177,
-    "newestModelCovered": "2026-12-21"
+    "newestModelCovered": "2026-12-25"
   },
   "vectara": {
     "label": "Vectara Hallucination",
@@ -60,6 +60,13 @@ export const BENCHMARK_WEB = {
       "elo": 1815,
       "votes": 3696,
       "as": "Claude Fable 5.2 (xHigh)"
+    }
+  },
+  "moonshotai/kimi-k3.2-flash": {
+    "webdev": {
+      "elo": 1780,
+      "votes": 1421,
+      "as": "Kimi K3.2 Flash (Max)"
     }
   },
   "openai/gpt-6.2-astra": {
@@ -1189,10 +1196,6 @@ export const BENCHMARK_WEB = {
 export const BENCHMARK_UNMATCHED = [
   {
     "source": "webdev",
-    "model": "Kimi K3.2 Flash (Max)"
-  },
-  {
-    "source": "webdev",
     "model": "MAI-Code-2.1"
   },
   {
@@ -1506,11 +1509,16 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "deepseek-ai/DeepSeek-R1"
+  },
+  {
+    "source": "vectara",
+    "model": "zai-org/glm-4p7"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
 export const BENCHMARK_UNCOVERED = [
   "tencent/hy4.1-flash",
+  "tencent/hy4.1-flash:tee",
   "openai/gpt-6.2-cyber",
   "anthropic/claude-opus-5.6:batch",
   "anthropic/claude-sonnet-5.6",
@@ -1548,6 +1556,5 @@ export const BENCHMARK_UNCOVERED = [
   "google/gemini-4-neon:batch",
   "openai/gpt-6.2-astra-pro",
   "openai/gpt-6.2-astra-pro:batch",
-  "openai/gpt-6.2-astra:batch",
-  "openai/gpt-6.2-sol-pro"
+  "openai/gpt-6.2-astra:batch"
 ];
