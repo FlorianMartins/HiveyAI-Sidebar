@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   isFollowUp, fallbackQuery, acceptRewrite, standaloneQuery,
   unwrapDuckUrl, parseDuckHtml, parseDuckLite, isDuckChallenge, searchDuck,
-  extractReadable, researchWeb, webContextBlock, escapeForContext, cleanAnswer, attributeAnswer, stripCitations, splitCitations, passageBudget, webMissRule,
+  extractReadable, researchWeb, searchWikipedia, wikiSearchUrl, webContextBlock, escapeForContext, cleanAnswer, attributeAnswer, stripCitations, splitCitations, passageBudget, webMissRule,
   WEB_GROUNDED_RULE, DDG_HTML, DDG_LITE,
 } from "../src/lib/web-search.js";
 import { selectPassages, chunkText, chromeScore, terms } from "../src/lib/passages.js";
@@ -340,4 +340,31 @@ test("what changes over time is searched recent, with the year; a tool is no sou
   assert.ok(decodeURIComponent(asked[0]).includes("2026") && asked[0].includes("df=m"), asked[0]);
   assert.deepEqual(out.sources.map((s) => s.url), ["https://new.example/a", "https://mid.example/a"]);
   assert.equal(out.sources[0].date, "2026-10-01");
+});
+
+test("DuckDuckGo refuses: Wikipedia's own search stands in, in the question's language, and says so", async () => {
+  const seen = [], steps = [];
+  const api = JSON.stringify({ query: { search: [{ title: "Moteur Diesel", snippet: "Le <span class=\"searchmatch\">moteur</span> Diesel est un moteur &quot;à combustion&quot;" }] } });
+  const article = "<html><head><title>Moteur Diesel</title></head><body><article><p>Le moteur Diesel fonctionne par auto-inflammation du gazole injecté dans de l'air fortement comprimé, sans bougie d'allumage. Le moteur Diesel a un rendement élevé.</p></article></body></html>";
+  const fetchHtml = async (url) => {
+    seen.push(url);
+    if (url.includes("duckduckgo.com")) return { status: 202, html: DUCK_CHALLENGE };
+    if (url.startsWith("https://fr.wikipedia.org/w/api.php")) return { status: 200, html: api };
+    if (url === "https://fr.wikipedia.org/wiki/Moteur_Diesel") return { status: 200, html: article };
+    return null;
+  };
+  const r = await researchWeb("Comment fonctionne un moteur diesel ?", { fetchHtml, parseHtml, budgetChars: 2000, lang: "fr", onStep: (w) => steps.push(w) });
+  assert.equal(r.blocked, false);
+  assert.equal(r.via, "wikipedia");
+  assert.equal(r.sources[0].url, "https://fr.wikipedia.org/wiki/Moteur_Diesel");
+  assert.match(r.sources[0].passages.join(""), /auto-inflammation/);
+  assert.ok(steps.includes("fallback"));
+  assert.ok(seen.includes(wikiSearchUrl("Comment fonctionne un moteur diesel", "fr")));
+  // No hint and words that tell no language: English is tried, then nothing else.
+  const tried = [];
+  await searchWikipedia("moteur diesel", { fetchHtml: async (u) => { tried.push(u.slice(8, 10)); return null; } });
+  assert.deepEqual(tried, ["en"]);
+  const found = await searchWikipedia("moteur diesel", { fetchHtml: async () => ({ status: 200, html: api }) });
+  assert.equal(found[0].snippet, 'Le moteur Diesel est un moteur "à combustion"');
+  assert.deepEqual(await searchWikipedia("x", { fetchHtml: async () => ({ status: 200, html: "<html>not json</html>" }) }), []);
 });

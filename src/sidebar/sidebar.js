@@ -9043,8 +9043,10 @@ async function groundOnWeb(text, transcript, history, sel, m) {
     const found = await researchWeb(query, {
       ...webReader(signal),
       budgetChars: passageBudget(win, estimateTokens(history) + 1500),
+      lang: replyLanguageOf(said.join(" ") || text, settings) || "",
       onStep: (what, info) => {
         if (what === "search") trace.step(t("web.step.search", { q: info.query }));
+        else if (what === "fallback") trace.step(t("web.step.wikipedia"));
         else if (what === "read") trace.step(t("web.step.read", { n: info.pages.length, hosts: [...new Set(info.pages.map((p) => hostOf(p.url)))].slice(0, 4).join(", ") }));
       },
     });

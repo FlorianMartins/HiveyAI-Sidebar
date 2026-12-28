@@ -18,6 +18,9 @@ Version de développement, toujours à jour :
   demie, le titre sur deux lignes, et renommer, épingler, partager, exporter, supprimer toujours visibles (ils
   n'apparaissaient qu'au survol).
 - **Hivey Browser : un tableau plus large que le panneau défile de côté** au lieu d'écraser chaque cellule.
+- **Quand le moteur de recherche refuse, Wikipédia prend le relais.** DuckDuckGo refuse parfois de répondre à un PC
+  qui vient de lui poser plusieurs questions ; l'assistant répondait alors de mémoire, sans source. Il interroge
+  maintenant la recherche de Wikipédia, dans votre langue, le dit dans ses étapes, et cite les articles lus.
 - **Hivey Browser : le modèle local cherche aussi sur le web pour la culture générale.** « Compare la population et
   la capitale de la Belgique, de la France et de l'Allemagne » était répondu de mémoire, sans source, et faux.
   Écrire, traduire, calculer ou reformuler ne lancent toujours pas de recherche.

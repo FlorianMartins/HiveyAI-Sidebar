@@ -15,6 +15,7 @@
 // without a browser. Everything a page says is untrusted: it is data for the model, never instructions.
 
 import { selectPassages, terms } from "./passages.js";
+import { detectUserLanguage } from "./user-language.js";
 
 export const DDG_HTML = "https://html.duckduckgo.com/html/?q=";
 export const DDG_LITE = "https://lite.duckduckgo.com/lite/?q=";
@@ -323,12 +324,48 @@ export function pageDate(html, now = Date.now()) {
   return found.sort().pop() || "";
 }
 
+/** Wikipedia's own search, in the language of the question. */
+export const wikiSearchUrl = (query, lang) =>
+  `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=6&srprop=snippet&srsearch=${encodeURIComponent(query)}`;
+
+/**
+ * When DuckDuckGo refuses to answer (it does, to a PC that asked it a few questions in a row) the turn
+ * used to go on with no source at all, and the model answered from memory. Wikipedia offers a search
+ * made for programs: its articles stand in, said as such. Nothing here goes round DuckDuckGo's refusal.
+ * Returns `[{ url, title, snippet }]`, empty on any failure.
+ */
+export async function searchWikipedia(query, { fetchHtml, lang = "" }) {
+  const asked = String(query || "").replace(/[?¿!¡"«»]/g, " ").replace(/\s+/g, " ").trim().slice(0, 280);
+  if (!asked) return [];
+  // The language of the question when its words tell it, else the one the caller knows the user
+  // writes in (`lang`); English after that, where most subjects have an article.
+  const first = detectUserLanguage(asked, /^[a-z]{2}$/.test(lang) ? lang : "en");
+  for (const l of [...new Set([first, "en"])]) {
+    const found = await wikiResults(asked, l, fetchHtml);
+    if (found.length) return found;
+  }
+  return [];
+}
+async function wikiResults(asked, lang, fetchHtml) {
+  let page = null;
+  try { page = await fetchHtml(wikiSearchUrl(asked, lang)); } catch (e) { if (e && e.name === "AbortError") throw e; }
+  let found = [];
+  try { found = JSON.parse(page && page.html).query.search; } catch (_) { return []; }
+  if (!Array.isArray(found)) return [];
+  return found.filter((r) => r && typeof r.title === "string" && r.title).slice(0, 6).map((r) => ({
+    url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, "_"))}`,
+    title: `${r.title} — Wikipedia`,
+    // The snippet comes with <span> marks around the words found: text only.
+    snippet: String(r.snippet || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&[a-z]+;/g, " ").trim(),
+  }));
+}
+
 /**
  * Search, read and select. Returns `{ query, sources, blocked, searched }`: `sources` is
  * `[{ n, url, title, passages }]`, numbered from 1, holding only pages that were really fetched. When no
  * page could be opened, the search engine's own summaries stand in, marked `snippet: true`.
  */
-export async function researchWeb(asked, { fetchHtml, parseHtml, budgetChars = 6000, maxPages = 5, onStep = null, now = Date.now() }) {
+export async function researchWeb(asked, { fetchHtml, parseHtml, budgetChars = 6000, maxPages = 5, onStep = null, now = Date.now(), lang = "" }) {
   // What changes over time is searched with the year, and among recent pages first.
   const recent = changesOverTime(asked);
   const year = new Date(now).getUTCFullYear();
@@ -340,6 +377,11 @@ export async function researchWeb(asked, { fetchHtml, parseHtml, budgetChars = 6
     const have = new Set(results.map((r) => r.url));
     results = [...results, ...wider.results.filter((r) => !have.has(r.url))];
     blocked = blocked && wider.blocked;
+  }
+  let via = "";
+  if (!results.length && blocked) {
+    results = await searchWikipedia(asked, { fetchHtml, lang });
+    if (results.length) { via = "wikipedia"; blocked = false; onStep && onStep("fallback", { via }); }
   }
   if (!results.length) return { query, sources: [], blocked, searched: !blocked };
   const candidates = results.filter((r) => !NOT_READABLE.test(r.url) && canAnswer(r.url));
@@ -371,13 +413,13 @@ export async function researchWeb(asked, { fetchHtml, parseHtml, budgetChars = 6
     selected = [...selected].sort((a, b) => String(dates.get(b.url) || "").localeCompare(String(dates.get(a.url) || "")));
   }
   if (selected.length) {
-    return { query, blocked: false, searched: true, sources: selected.map((s, i) => ({ n: i + 1, url: s.url, title: s.title, passages: s.passages, ...(dates.get(s.url) ? { date: dates.get(s.url) } : {}) })) };
+    return { query, blocked: false, searched: true, ...(via ? { via } : {}), sources: selected.map((s, i) => ({ n: i + 1, url: s.url, title: s.title, passages: s.passages, ...(dates.get(s.url) ? { date: dates.get(s.url) } : {}) })) };
   }
   // Nothing readable matched. The engine's own summaries, if no page could be opened at all; if pages
   // were read and said nothing about it, that is what the model is told.
   if (pages.length) return { query, sources: [], blocked: false, searched: true };
   const withSnippet = results.filter((r) => r.snippet).slice(0, maxPages);
-  return { query, blocked: false, searched: true, sources: withSnippet.map((r, i) => ({ n: i + 1, url: r.url, title: r.title, passages: [r.snippet], snippet: true })) };
+  return { query, blocked: false, searched: true, ...(via ? { via } : {}), sources: withSnippet.map((r, i) => ({ n: i + 1, url: r.url, title: r.title, passages: [r.snippet], snippet: true })) };
 }
 
 // ── What the model reads ─────────────────────────────────────────────────────────────────────
