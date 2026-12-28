@@ -1242,7 +1242,7 @@ body.mode-code #controls,
 .cmp-combo-input { padding: 5px 22px 5px 10px !important; font-size: 11.5px; cursor: pointer; }
 /* Compare = a small icon in the answer actions → opens this floating popup (model picker + Compare). */
 .cmp-popup {
-  position: fixed; z-index: 1002; min-width: 300px; max-width: 92vw; padding: 10px;
+  position: fixed; z-index: 1002; box-sizing: border-box; width: min(300px, calc(100vw - 16px)); padding: 10px;
   display: flex; flex-direction: column; gap: 8px;
   background: color-mix(in srgb, var(--panel-2) 84%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3);
@@ -1254,6 +1254,8 @@ body.mode-code #controls,
 .cmp-popup .cmp-combo { max-width: none; flex: 1 1 0; }
 .cmp-popup .cmp-btn { width: 100%; justify-content: center; }
 .cmp-combo .combo-caret { right: 9px; font-size: 10px; }
+/* Its list of models opens over the popup it belongs to (it used to open behind it, search box hidden). */
+.cmp-combo-menu { z-index: 1003; }
 
 /* ----- Per-message hover actions (copy / resend / edit · copy answer) ------- */
 /* "Jump to latest" button — shown when the user has scrolled up. */

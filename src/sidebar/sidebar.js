@@ -24,7 +24,7 @@ function trustOf(convId) {
   if (!trusts.has(key)) { if (trusts.size > 200) trusts.delete(trusts.keys().next().value); trusts.set(key, makeTrust()); }
   return trusts.get(key);
 }
-import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW } from "../lib/conversation.js";
+import { compactHistory, contextWindowFor, modelContextWindow, ctxSizeKey, contextBudget, estimateTokens, catalogWindow, HIVEY_LOCAL_WINDOW, attachmentBudget, fitAttachmentText } from "../lib/conversation.js";
 import { costOf, formatUsd, formatTokens, priceOf } from "../lib/cost.js";
 import { vendorSlug, vendorIcon } from "../lib/vendor-icon.js";
 import { nextStepMessages, parseNextStep } from "../lib/next-step.js";
@@ -35,7 +35,7 @@ import { SKILLS, GOAL_SYSTEM, ENHANCE_SYSTEM } from "../lib/skills.js";
 import { executeTool, setAgentTab, clearAgentTab, getAgentTab, TOOLS } from "../lib/tools.js";
 const webSearchTool = () => TOOLS.find((x) => x.name === "web_search");
 import { initBenchmarkView } from "../lib/benchmarkView.js";
-import { buildTurn } from "../lib/untrusted.js";
+import { buildTurn, makeNonce, comparisonContext } from "../lib/untrusted.js";
 import { cleanPageText } from "../lib/page-guard.js";
 import { pageNote } from "../lib/conversation.js";
 import { isWebChatUrl } from "../lib/memory-policy.js";
@@ -304,6 +304,8 @@ let pdfWorkerSet = false;
 const PDF_BUDGET = 24000; // chars of PDF text passed to the model as supporting context
 // Last primary turn (to re-run on another model for the "compare" button).
 let lastUserContent = "";
+let lastUserContext = []; // the files and page handed over with it, for a turn that leaves no trace in the history (a search model's)
+let lastUserImgs = []; // the pictures attached to it (in memory only): « Compare » shows them to the other model
 let lastRunMode = "chat";
 let lastForceWeb = false;
 
@@ -483,13 +485,13 @@ function syncSessionFromGlobals(m) {
   if (!CHAT_MODES.includes(m)) return;
   const s = getSession(m);
   s.history = history; s.transcript = transcript; s.convId = convId;
-  s.lastUserContent = lastUserContent; s.lastRunMode = lastRunMode; s.lastForceWeb = lastForceWeb;
+  s.lastUserContent = lastUserContent; s.lastUserImgs = lastUserImgs; s.lastRunMode = lastRunMode; s.lastForceWeb = lastForceWeb;
 }
 // Load a mode's session into the live globals.
 function loadSessionToGlobals(m) {
   const s = getSession(m);
   history = s.history; transcript = s.transcript; convId = s.convId;
-  lastUserContent = s.lastUserContent; lastRunMode = s.lastRunMode; lastForceWeb = s.lastForceWeb;
+  lastUserContent = s.lastUserContent; lastUserImgs = s.lastUserImgs || []; lastRunMode = s.lastRunMode; lastForceWeb = s.lastForceWeb;
 }
 // Reflect a tab's own toggle states onto the composer checkboxes (per-tab toggles).
 function applyModeToggles(m) {
@@ -542,7 +544,9 @@ async function updateActionIcon() {
     if (settings.gradientOn === false) a2 = a1;                          // gradient off → solid favicon
     const mid = ((typeof settings.gradientSplit === "number" && settings.gradientSplit >= 0) ? settings.gradientSplit : 55) / 100;
     const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
+      // width/height are needed: with a viewBox alone the picture has no size of its own, and Firefox
+      // drew it squeezed into the canvas (the mark came out a third of its width in the tab strip).
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">' +
       '<defs><linearGradient id="g" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">' +
       '<stop offset="0" stop-color="' + a1 + '"/><stop offset="' + mid.toFixed(3) + '" stop-color="' + a1 + '"/><stop offset="1" stop-color="' + a2 + '"/>' +
       '</linearGradient></defs><g fill="url(#g)">' +
@@ -1985,10 +1989,18 @@ function makeCombo({ input, menu, items, getValue, onPick, header, onSync }) {
     // A chip in the composer is narrow: the list takes the composer's width (and at least 300 px).
     const box = (wrap.closest && wrap.closest(".composer-box")) || wrap;
     menu.style.minWidth = Math.max(Math.round(box.getBoundingClientRect().width), 300) + "px";
+    menu.style.maxHeight = "";
     const mw = menu.offsetWidth, mh = menu.offsetHeight;
     const left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+    // Below its field when it fits, above otherwise. When neither side has the room, the larger one,
+    // shortened to it: the list scrolls, and the field it belongs to stays in view (it used to be covered).
+    const below = window.innerHeight - 8 - (r.bottom + 4), above = r.top - 4 - 8;
     let top = r.bottom + 4;
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    if (mh > below) {
+      if (mh <= above) top = r.top - mh - 4;
+      else if (above > below) { menu.style.maxHeight = Math.max(120, above) + "px"; top = Math.max(8, r.top - 4 - Math.max(120, above)); }
+      else menu.style.maxHeight = Math.max(120, below) + "px";
+    }
     menu.style.left = left + "px";
     menu.style.top = top + "px";
     fitPopup(menu);
@@ -2391,7 +2403,7 @@ function startCtxRename(a, nameEl, row) {
 }
 // Split the pending attachments into the image list (for vision) + a folded text
 // block (for any model) + render metadata for the user bubble.
-function takeAttachments() {
+function takeAttachments(budget = ATT_TXT_BUDGET) {
   // Only items kept "included" in the context panel are sent (default = all included).
   const used = attachments.filter((a) => a.ctxIncluded !== false);
   const imgs = used.filter((a) => a.type === "image");
@@ -2401,7 +2413,7 @@ function takeAttachments() {
   for (const a of texts) {
     if (a.isSelection) { textBlock += `${a.text.slice(0, ATT_TXT_BUDGET)}\n\n`; continue; }
     const head = a.isPdf ? `[Attached PDF: ${a.name} (${a.pages} pages)]` : `[Attached file: ${a.name}]`;
-    textBlock += `${head}\n${(a.text || "").slice(0, ATT_TXT_BUDGET)}\n\n`;
+    textBlock += `${head}\n${fitAttachmentText(a.text, budget)}\n\n`;
   }
   const meta = attachments.map((a) => ({ type: a.type, name: a.name, dataUrl: a.type === "image" ? a.dataUrl : undefined, isPdf: a.isPdf }));
   return { imgs, textBlock, meta };
@@ -4028,6 +4040,7 @@ async function loadConversation(id) {
   // re-run on another model — even after switching conversation (it used to be lost).
   const lastUser = [...transcript].reverse().find((it) => it.role === "user" && it.kind !== "note");
   lastUserContent = lastUser ? (lastUser.text || "") : "";
+  lastUserImgs = []; lastUserContext = [];
   lastRunMode = "chat";
   lastForceWeb = false;
   getSession(mode).pageCtxKeys = new Set(); // re-attach page context once for this thread
@@ -4058,7 +4071,7 @@ function startFreshChat() {
   history = [];
   transcript = [];
   convId = newConversationId();
-  lastUserContent = "";
+  lastUserContent = ""; lastUserImgs = []; lastUserContext = [];
   getSession(mode).pageCtxKeys = new Set();
   getSession(mode).customTitle = "";
   getSession(mode).importedSources = [];
@@ -8903,8 +8916,10 @@ function attachCompareBar(el) {
     popup.classList.remove("hidden");
     const r = b.getBoundingClientRect();
     popup.style.left = Math.max(8, Math.min(r.left, window.innerWidth - popup.offsetWidth - 8)) + "px";
-    const mh = popup.offsetHeight, above = r.top - 6 - mh;
-    popup.style.top = (above > 8 ? above : Math.min(r.bottom + 6, window.innerHeight - mh - 8)) + "px";
+    // Under the icon, where nothing is read; above it only when the panel ends too soon. Above, it
+    // covered the answer it compares (and the question, on a short one).
+    const mh = popup.offsetHeight, below = r.bottom + 6;
+    popup.style.top = (below + mh <= window.innerHeight - 8 ? below : Math.max(8, r.top - 6 - mh)) + "px";
     // Don't close when the click lands in one of the combo dropdowns (they're rendered on <body>,
     // OUTSIDE the popup) — otherwise picking a model would close the compare popup.
     const closer = (e) => { if (popup && !popup.contains(e.target) && !(e.target.closest && e.target.closest(".cmp-combo-menu")) && e.target !== b && !b.contains(e.target)) { popup.classList.add("hidden"); document.removeEventListener("mousedown", closer); } };
@@ -8948,7 +8963,9 @@ async function compareRun(list, btn) {
         const system = buildSystemPrompt({ agentMode: false, targetLang: settings.targetLang, responseLang: settings.responseLang, mode: lastRunMode, blockPayments: settings.blockPayments, artifacts: els.artifactMode.checked, thinkLevel: getThink() });
         cmpPending = addPendingIndicator();
         const sink = makeSink(badge, true, cmpPending);
-        await runConversation({ provider, system, history: [{ role: "user", content: cmpContent }], tools: [], onText: sink.onText, onThink: sink.onThink, signal: abortController.signal });
+        // With what the first model was given: the attached files, the page read, the pictures.
+        const cmpHistory = [...comparisonContext([...history, ...lastUserContext]), { role: "user", content: typeof cmpContent === "string" ? buildUserContent(cmpContent, lastUserImgs, second.providerId) : cmpContent }];
+        await runConversation({ provider, system, history: cmpHistory, tools: [], onText: sink.onText, onThink: sink.onThink, signal: abortController.signal });
         sink.finalize();
         if (sink.getRaw()) transcript.push({ role: "assistant", text: `**${badge}**\n\n${sink.getRaw()}`, ...(cmpWeb ? { web: true } : {}) });
         const cmpEl = sink.getEl();
@@ -9371,6 +9388,8 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   }
   userDiv._modelContent = modelContent;
   lastUserContent = modelContent;
+  lastUserImgs = attImgs || [];
+  lastUserContext = [];
   lastRunMode = runMode;
   lastForceWeb = forceWeb;
   startBusy();
@@ -9543,9 +9562,12 @@ async function sendToModel(displayText, modelContent, { forceWeb = false, runMod
   // Untrusted material goes in AHEAD of the user's turn, each block in its own message behind a
   // per-turn nonce it cannot guess. Nothing is appended to the user's message, so there is no
   // arrangement of page text that lands where an instruction would.
-  const untrustedMsgs = untrusted && untrusted.length
-    ? buildTurn({ userText: "", untrusted }).messages.slice(0, -1)
-    : [];
+  // Each is marked for what it is (`_context`, never sent): « Compare » hands the files to the other model.
+  const turnNonce = makeNonce();
+  const untrustedMsgs = (untrusted || []).flatMap((u) =>
+    buildTurn({ userText: "", untrusted: [u], nonce: turnNonce }).messages.slice(0, -1)
+      .map((m) => ({ ...m, _context: u && u.kind === "attached document" ? "document" : "page" })));
+  lastUserContext = untrustedMsgs;
   let turnHistory;
   let turnStart = 0;
   if (isolated) {
@@ -9925,7 +9947,15 @@ async function onChatSend() {
     addMessage("tool", t("chat.busyKeep"), mode);
     return;
   }
-  const { imgs, textBlock, meta } = takeAttachments();
+  // An attached file takes what the model's window leaves it, not a fixed 16 000 characters.
+  let attBudget = ATT_TXT_BUDGET;
+  const attFiles = attachments.filter((a) => a.ctxIncluded !== false && a.type === "text" && !a.isSelection).length;
+  if (attFiles) {
+    const attSel = currentSelection();
+    const win = await contextWindowFor(settings, attSel.providerId, attSel.modelId).catch(() => 0);
+    attBudget = attachmentBudget({ windowTokens: win, usedTokens: estimateTokens(history), files: attFiles });
+  }
+  const { imgs, textBlock, meta } = takeAttachments(attBudget);
   if (!text && !meta.length) return;
   els.input.value = "";
   clearAttachments();

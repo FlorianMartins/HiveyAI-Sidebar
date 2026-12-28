@@ -258,6 +258,21 @@ and makes `window.self` read as `window.top` — **only** when the isolated brid
 as Hivey's own panel; a frame loaded by any other site, or a top-level tab, is left untouched, so
 Claude's own guard against being framed stays whole there.
 
+**What a provider generates.** Claude's artifacts and created files, ChatGPT's canvas and file
+previews and Gemini's canvas are shown by the site in a frame of another domain
+(`claudeusercontent.com`, `oaiusercontent.com`, `usercontent.goog`), whose `frame-ancestors` names
+the site alone. Every ancestor has to match, and in the Web tab the top one is the add-on: the
+browser refused those frames, and a conversation with generated files could not be opened. A second
+session rule removes the headers of those frames too, under three conditions at once: the frame is
+on one of those domains, a provider's page asked for it (`initiatorDomains`), and it is in the
+add-on's panel (`tabIds`: no tab, or a tab showing the add-on's own page). In the user's ordinary
+tabs nothing changes. Measured 2026-12-28 in Firefox's sidebar and in Chromium: ChatGPT's sandbox
+frame was refused before and loads after; the rule matches neither another tab nor a third-party
+initiator. **Residual, accepted:** `declarativeNetRequest` removes a header whole, so in the panel
+the generated content also runs without the rest of its own policy (what it may load or contact).
+It stays in a frame of another origin than the chat, without access to the conversation or the
+account; the provider's limits on what generated code may reach do not apply there.
+
 **Residual, accepted.** Inside the Web tab the provider pages run without their anti-framing headers
 and, for claude.ai, believe they are top-level. That is the feature; it rests on the frame being
 loaded by the extension, which a web page cannot do.

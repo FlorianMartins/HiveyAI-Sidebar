@@ -281,7 +281,7 @@ Adds right-click actions that send the selection, page, image, link or PDF to th
 
 **declarativeNetRequest**
 ```
-The side panel has a "Web chats" tab where the user can open their own accounts on AI chat websites (Gemini, Claude, ChatGPT, Mistral…). Those sites refuse to be framed, so a session rule removes their frame-blocking headers ONLY for frames whose initiator is the extension itself (initiatorDomains), never for normal browsing (src/lib/frame-unblock.js).
+The side panel has a "Web chats" tab where the user can open their own accounts on AI chat websites (Gemini, Claude, ChatGPT, Mistral…). Those sites refuse to be framed, so a session rule removes their frame-blocking headers ONLY for frames whose initiator is the extension itself (initiatorDomains), never for normal browsing (src/lib/frame-unblock.js). A second session rule does the same for the frames in which those sites show generated files and artifacts (claudeusercontent.com, oaiusercontent.com, usercontent.goog), only when one of those sites asks for them and only inside the extension's panel (tabIds), never in the user's ordinary tabs.
 ```
 
 **identity**

@@ -63,3 +63,48 @@ test("the frame rule only serves this add-on's pages (and a provider frame navig
     assert.equal(rs.enabled, false, `${m}: the unconditional static ruleset stays off — it let any site frame the user's chats`);
   }
 });
+
+// What a provider GENERATES (artifacts, created files, canvas) is framed by the site from another
+// domain, whose frame-ancestors names the site alone. Inside the Web tab the top ancestor is this
+// add-on: the browser refused those frames, and a conversation with generated files could not be opened.
+test("generated-content frames open in the panel only, and only when a provider's page asks for them", async () => {
+  const { sandboxUnblockRule, frameUnblockRule, SANDBOX_DOMAINS, TAB_ID_NONE } = await import("../src/lib/frame-unblock.js");
+  const base = json("rules/frame-unblock.json")[0];
+  const rule = sandboxUnblockRule(base, [42, -5, undefined]);
+  for (const host of ["www.claudeusercontent.com", "web-sandbox.oaiusercontent.com", "x.scf.usercontent.goog"]) {
+    assert.ok(covered(host, rule.condition.requestDomains), `${host} is unblocked`);
+  }
+  assert.deepEqual(rule.condition.requestDomains, SANDBOX_DOMAINS);
+  assert.deepEqual(rule.condition.initiatorDomains, base.condition.requestDomains, "asked for by a provider's page, never by a third-party site");
+  assert.deepEqual(rule.condition.tabIds, [TAB_ID_NONE, 42], "the panel, and a tab showing the panel — not the user's ordinary tabs");
+  assert.deepEqual(rule.condition.resourceTypes, ["sub_frame"]);
+  assert.notEqual(rule.id, frameUnblockRule(base, "host").id, "its own rule: refreshing one never removes the other");
+});
+
+test("both frame rules are installed, and a browser that refuses the second keeps the first", async () => {
+  const { registerFrameUnblock, FRAME_UNBLOCK_RULE_ID, SANDBOX_UNBLOCK_RULE_ID } = await import("../src/lib/frame-unblock.js");
+  const base = json("rules/frame-unblock.json");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => base });
+  try {
+    const api = (refuseSecond) => {
+      const added = [];
+      return {
+        added,
+        runtime: { getURL: (p) => "moz-extension://abc/" + String(p).replace(/^\//, "") },
+        tabs: { query: async () => [{ id: 7, url: "moz-extension://abc/src/sidebar/sidebar.html" }, { id: 8, url: "https://claude.ai/" }] },
+        declarativeNetRequest: { updateSessionRules: async ({ addRules }) => {
+          if (refuseSecond && addRules[0].id === SANDBOX_UNBLOCK_RULE_ID) throw new Error("tabIds unsupported");
+          added.push(...addRules);
+        } },
+      };
+    };
+    const ok = api(false);
+    assert.equal(await registerFrameUnblock(ok), true);
+    assert.deepEqual(ok.added.map((r) => r.id), [FRAME_UNBLOCK_RULE_ID, SANDBOX_UNBLOCK_RULE_ID]);
+    assert.deepEqual(ok.added[1].condition.tabIds, [-1, 7], "only the tab showing this add-on's own page");
+    const partial = api(true);
+    assert.equal(await registerFrameUnblock(partial), true);
+    assert.deepEqual(partial.added.map((r) => r.id), [FRAME_UNBLOCK_RULE_ID]);
+  } finally { globalThis.fetch = realFetch; }
+});
