@@ -348,6 +348,16 @@ export async function searchWikipedia(query, { fetchHtml, lang = "" }) {
   }
   return [];
 }
+/**
+ * The snippet comes with <span> marks around the words found. It is only ever used as text, and it is
+ * made text here all the same: tags removed until none is left (one pass leaves « <scr<b>ipt> » whole),
+ * then no angle bracket at all.
+ */
+function snippetText(html) {
+  let s = String(html || ""), before;
+  do { before = s; s = s.replace(/<[^<>]*>/g, ""); } while (s !== before);
+  return s.replace(/[<>]/g, " ").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;|&gt;/g, " ").replace(/&amp;/g, "&").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+}
 async function wikiResults(asked, lang, fetchHtml) {
   let page = null;
   try { page = await fetchHtml(wikiSearchUrl(asked, lang)); } catch (e) { if (e && e.name === "AbortError") throw e; }
@@ -357,8 +367,7 @@ async function wikiResults(asked, lang, fetchHtml) {
   return found.filter((r) => r && typeof r.title === "string" && r.title).slice(0, 6).map((r) => ({
     url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, "_"))}`,
     title: `${r.title} — Wikipedia`,
-    // The snippet comes with <span> marks around the words found: text only.
-    snippet: String(r.snippet || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&[a-z]+;/g, " ").trim(),
+    snippet: snippetText(r.snippet),
   }));
 }
 

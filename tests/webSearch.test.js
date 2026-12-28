@@ -348,7 +348,7 @@ test("DuckDuckGo refuses: Wikipedia's own search stands in, in the question's la
   const article = "<html><head><title>Moteur Diesel</title></head><body><article><p>Le moteur Diesel fonctionne par auto-inflammation du gazole injecté dans de l'air fortement comprimé, sans bougie d'allumage. Le moteur Diesel a un rendement élevé.</p></article></body></html>";
   const fetchHtml = async (url) => {
     seen.push(url);
-    if (url.includes("duckduckgo.com")) return { status: 202, html: DUCK_CHALLENGE };
+    if (new URL(url).hostname.endsWith(".duckduckgo.com")) return { status: 202, html: DUCK_CHALLENGE };
     if (url.startsWith("https://fr.wikipedia.org/w/api.php")) return { status: 200, html: api };
     if (url === "https://fr.wikipedia.org/wiki/Moteur_Diesel") return { status: 200, html: article };
     return null;
@@ -366,5 +366,7 @@ test("DuckDuckGo refuses: Wikipedia's own search stands in, in the question's la
   assert.deepEqual(tried, ["en", "fr", "es", "de"]);
   const found = await searchWikipedia("moteur diesel", { fetchHtml: async () => ({ status: 200, html: api }) });
   assert.equal(found[0].snippet, 'Le moteur Diesel est un moteur "à combustion"');
+  const nested = JSON.stringify({ query: { search: [{ title: "X", snippet: "a <scr<b>ipt>alert(1)</scr</b>ipt> b &lt;i&gt;" }] } });
+  assert.doesNotMatch((await searchWikipedia("x", { fetchHtml: async () => ({ status: 200, html: nested }) }))[0].snippet, /[<>]/);
   assert.deepEqual(await searchWikipedia("x", { fetchHtml: async () => ({ status: 200, html: "<html>not json</html>" }) }), []);
 });
