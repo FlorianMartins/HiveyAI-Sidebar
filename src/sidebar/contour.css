@@ -41,7 +41,24 @@ html.embed-hivey .brand-word, html.embed-hivey body.web-active .brand-word { fon
 html.embed-hivey .topbar .icon { width: 32px; height: 32px; border-radius: 7px; background: none; border: 0; color: var(--ct-muted); }
 html.embed-hivey .topbar .icon:hover { color: var(--ct-ink); }
 /* A mark, a word, what is needed and the cross: the rest is in the menu. */
-html.embed-hivey #searchBtn, html.embed-hivey #newChat, html.embed-hivey #openOptions { display: none; }
+html.embed-hivey #searchBtn, html.embed-hivey #openOptions { display: none; }
+/* The history of a panel 360 px wide: the title on its own lines, and under it every action in sight
+   (they showed on hover only, squeezed beside a title cut after a few words). */
+html.embed-hivey .histrow { flex-wrap: wrap; row-gap: 4px; padding: 9px 10px; align-items: center; }
+html.embed-hivey .histrow .htitle {
+  order: -1; flex: 1 1 100%; margin: 0; white-space: normal; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+html.embed-hivey .histrow .hrename { order: -1; flex: 1 1 100%; }
+html.embed-hivey .histrow .hsel { opacity: 1; }
+html.embed-hivey .histrow .hren, html.embed-hivey .histrow .hpin, html.embed-hivey .histrow .hexport, html.embed-hivey .histrow .hshare {
+  opacity: 1; width: 24px; padding: 4px; margin: 0; pointer-events: auto; overflow: visible; transition: none;
+}
+html.embed-hivey .histrow .hmeta { margin-left: auto; }
+html.embed-hivey .histrow .hdel { padding: 4px 7px; }
+/* A table wider than the panel scrolls sideways instead of breaking every cell into three lines. */
+html.embed-hivey .ai-body table, html.embed-hivey .msg.assistant table { display: block; max-width: 100%; overflow-x: auto; }
+html.embed-hivey .msg.assistant th, html.embed-hivey .msg.assistant td { white-space: nowrap; }
 html.embed-hivey .topbar .row { gap: 0; margin-left: auto; }
 html.embed-hivey #historyBtn { order: 1; }
 html.embed-hivey #toolsMenuBtn { order: 2; }
@@ -211,3 +228,8 @@ html.embed-hivey .mp-row.on .mp-label::before { content: ""; display: inline-blo
 html.embed-hivey .mp-label { flex: 1 1 100%; }
 html.embed-hivey .mp-row button { padding: 3px 10px; border: 0; border-radius: 7px; background: none; color: var(--ct-ink); font-size: 12px; box-shadow: inset 0 0 0 1px var(--ct-line-2); cursor: pointer; }
 html.embed-hivey .mp-row button:hover { background: var(--ct-panel); }
+/* The history is a view of its own in the Assistant: the whole height (it was a 240 px drop-down that
+   showed one conversation and a half), the list scrolling in the middle, what it takes up said at the foot. */
+html.embed-hivey #historyPanel:not(.hidden) { bottom: 0; max-height: none; display: flex; flex-direction: column; overflow: hidden; border-radius: 0; }
+html.embed-hivey #historyPanel .historylist { flex: 1 1 auto; min-height: 0; overflow-y: auto; gap: 4px; }
+html.embed-hivey #historyPanel .hist-usage { order: 5; margin: 8px 2px 2px; font-size: 11px; }

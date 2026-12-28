@@ -620,7 +620,8 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // The Assistant's web search reads the page itself (lib/web-search.js, an inert DOMParser
       // document in the sidebar, where DOMParser exists): the HTML as it came, and only HTML or text.
       if (msg.raw) {
-        if (!/text\/html|application\/xhtml|text\/plain/i.test(ct)) return sendResponse({ ok: false, error: "Not a page: " + ct.slice(0, 60) });
+        // …or the JSON of a search made for programs (Wikipedia's, lib/web-search.js).
+        if (!/text\/html|application\/xhtml|text\/plain|application\/json/i.test(ct)) return sendResponse({ ok: false, error: "Not a page: " + ct.slice(0, 60) });
         return sendResponse({ ok: true, url: res.url || msg.url, status: res.status, html: (await res.text()).slice(0, 2000000) });
       }
       const raw = await res.text();
