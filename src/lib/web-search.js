@@ -340,7 +340,9 @@ export async function searchWikipedia(query, { fetchHtml, lang = "" }) {
   // The language of the question when its words tell it, else the one the caller knows the user
   // writes in (`lang`); English after that, where most subjects have an article.
   const first = detectUserLanguage(asked, /^[a-z]{2}$/.test(lang) ? lang : "en");
-  for (const l of [...new Set([first, "en"])]) {
+  // A short question tells no language (« Comment fonctionne un moteur diesel ? » on an English interface
+  // went to the English Wikipedia, which had nothing): the next ones are tried until one answers.
+  for (const l of [...new Set([first, "en", "fr", "es", "de"])]) {
     const found = await wikiResults(asked, l, fetchHtml);
     if (found.length) return found;
   }

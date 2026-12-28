@@ -360,10 +360,10 @@ test("DuckDuckGo refuses: Wikipedia's own search stands in, in the question's la
   assert.match(r.sources[0].passages.join(""), /auto-inflammation/);
   assert.ok(steps.includes("fallback"));
   assert.ok(seen.includes(wikiSearchUrl("Comment fonctionne un moteur diesel", "fr")));
-  // No hint and words that tell no language: English is tried, then nothing else.
+  // No hint and words that tell no language: English first, then the next ones until one answers.
   const tried = [];
   await searchWikipedia("moteur diesel", { fetchHtml: async (u) => { tried.push(u.slice(8, 10)); return null; } });
-  assert.deepEqual(tried, ["en"]);
+  assert.deepEqual(tried, ["en", "fr", "es", "de"]);
   const found = await searchWikipedia("moteur diesel", { fetchHtml: async () => ({ status: 200, html: api }) });
   assert.equal(found[0].snippet, 'Le moteur Diesel est un moteur "à combustion"');
   assert.deepEqual(await searchWikipedia("x", { fetchHtml: async () => ({ status: 200, html: "<html>not json</html>" }) }), []);
