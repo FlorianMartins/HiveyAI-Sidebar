@@ -24,6 +24,20 @@ Version de développement, toujours à jour :
   panneau étroit (le bouton « + » sortait du panneau de Firefox), et sa liste de modèles s'ouvre par-dessus elle,
   recherche visible, au lieu de rester cachée derrière.
 - **Firefox : le logo n'est plus écrasé** dans la barre des onglets verticaux et dans la barre d'outils.
+- **Hivey Browser : une question du nouvel onglet ouvre sa propre conversation.** Toutes s'ajoutaient à la même, qui
+  gardait le nom de la première, et la deuxième question effaçait la première de l'écran. Chaque sujet a maintenant
+  sa conversation dans l'historique ; les questions de suivi se tapent dans le panneau.
+- **Hivey Browser : un bouton « Nouvelle conversation »** dans l'en-tête de l'assistant (il était rangé dans le menu).
+- **Hivey Browser : l'historique devient une vraie vue** : toute la hauteur du panneau au lieu d'une conversation et
+  demie, le titre sur deux lignes, et renommer, épingler, partager, exporter, supprimer toujours visibles (ils
+  n'apparaissaient qu'au survol).
+- **Hivey Browser : un tableau plus large que le panneau défile de côté** au lieu d'écraser chaque cellule.
+- **Quand le moteur de recherche refuse, Wikipédia prend le relais.** DuckDuckGo refuse parfois de répondre à un PC
+  qui vient de lui poser plusieurs questions ; l'assistant répondait alors de mémoire, sans source. Il interroge
+  maintenant la recherche de Wikipédia, dans votre langue, le dit dans ses étapes, et cite les articles lus.
+- **Hivey Browser : le modèle local cherche aussi sur le web pour la culture générale.** « Compare la population et
+  la capitale de la Belgique, de la France et de l'Allemagne » était répondu de mémoire, sans source, et faux.
+  Écrire, traduire, calculer ou reformuler ne lancent toujours pas de recherche.
 - **Hivey Browser : une page ne peut plus détourner l'agent** : après avoir lu une page, il ne quitte son site que
   pour une adresse que vous avez donnée, qu'une recherche a renvoyée ou, si vous lui avez demandé d'agir, un lien
   réel de la page. Il ne tape pas un e-mail, un numéro ou une adresse fournis par la page, et ne presse un bouton
