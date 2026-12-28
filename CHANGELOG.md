@@ -10,6 +10,20 @@ Version de développement, toujours à jour :
 
 ## Prochaine version
 
+- **Onglet Web : les conversations avec des fichiers générés s'ouvrent** : les artefacts et fichiers créés par
+  Claude, le canvas et les aperçus de fichiers de ChatGPT, le canvas de Gemini s'affichent dans un cadre d'un autre
+  domaine que le site, que le navigateur refusait dans le panneau. Ces cadres sont maintenant autorisés, uniquement
+  dans le panneau de l'extension et uniquement à la demande du site : rien ne change dans vos onglets ordinaires.
+- **Chat : un fichier joint est lu en entier quand le modèle le permet** : chaque fichier (PDF compris) était coupé
+  à 16 000 caractères, soit environ cinq pages, quel que soit le modèle, sans que le modèle le sache. Un fichier
+  prend maintenant la place que la fenêtre du modèle lui laisse ; s'il ne tient pas, le modèle est prévenu de ce
+  qui manque et vous le dit.
+- **Comparer : l'autre modèle reçoit aussi vos fichiers** : la comparaison n'envoyait que le texte tapé, l'autre
+  modèle répondait donc sans le PDF, la page ou l'image joints. Il reçoit maintenant ce que le premier a reçu.
+- **Comparer : une fenêtre bien placée** : elle s'ouvre sous l'icône au lieu de recouvrir la réponse, tient dans un
+  panneau étroit (le bouton « + » sortait du panneau de Firefox), et sa liste de modèles s'ouvre par-dessus elle,
+  recherche visible, au lieu de rester cachée derrière.
+- **Firefox : le logo n'est plus écrasé** dans la barre des onglets verticaux et dans la barre d'outils.
 - **Hivey Browser : une question du nouvel onglet ouvre sa propre conversation.** Toutes s'ajoutaient à la même, qui
   gardait le nom de la première, et la deuxième question effaçait la première de l'écran. Chaque sujet a maintenant
   sa conversation dans l'historique ; les questions de suivi se tapent dans le panneau.

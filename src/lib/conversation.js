@@ -148,6 +148,32 @@ export function contextOverflow(message) {
   return { window: pair ? Number(pair[2]) : max ? Number(max[1]) : 0 };
 }
 
+// ── Attached files ───────────────────────────────────────────────────────────
+
+/** Characters every attached file gets, whatever the model: what all of them got before. */
+export const ATTACH_FILE_FLOOR = 16000;
+
+/**
+ * How many characters of ONE attached file go to the model. Every file used to be cut at 16 000
+ * characters — some five pages — on a model that reads a million tokens as on one that reads
+ * eight thousand: of a report, the model saw the start and answered that the rest was not there.
+ * It is now half of what the conversation leaves free in the model's window (the other half is for
+ * the exchange and the answer), shared between the files, at ~4 characters a token as elsewhere
+ * here — and never less than before.
+ */
+export function attachmentBudget({ windowTokens = 0, usedTokens = 0, files = 1 } = {}) {
+  const free = Math.max(0, (Number(windowTokens) || 0) - (Number(usedTokens) || 0));
+  const share = Math.floor((free * 0.5 * 4) / Math.max(1, Number(files) || 1));
+  return Math.max(ATTACH_FILE_FLOOR, share);
+}
+
+/** The text of a file within its budget; when cut, the model is told where and how much is missing. */
+export function fitAttachmentText(text, budget = ATTACH_FILE_FLOOR) {
+  const s = String(text || "");
+  if (s.length <= budget) return s;
+  return `${s.slice(0, budget)}\n\n[File cut here: the first ${budget} of its ${s.length} characters are above; the rest did not fit in the model's context. If the answer may be in the missing part, say so.]`;
+}
+
 // ── Size ──────────────────────────────────────────────────────────────────────────────────────
 
 /** Rough tokens of the messages, at ~4 characters a token; images count as ~1 000 each. */

@@ -99,6 +99,44 @@ export function buildTurn({ userText = "", untrusted = [], nonce }) {
 
 
 /**
+ * What a message of the history is, when it is material handed over with a question: "document"
+ * (a file the user attached), "page" (a page, tabs) or "" (anything else). The flag is set when the
+ * turn is built; conversations saved before it existed are read from the fence's own first line.
+ */
+export function contextKind(m) {
+  if (!m || m.role !== "user" || m._webContext) return "";
+  if (m._context) return m._context;
+  if (typeof m.content !== "string" || !m.content.startsWith(OPEN + " ")) return "";
+  return m.content.startsWith(OPEN + " attached document") ? "document" : "page";
+}
+
+/**
+ * The material another model needs to answer the LAST question as the first one did: the files
+ * attached in this conversation, and the page or tabs handed over with that question. « Compare »
+ * sent the typed words alone — the other model was asked about a PDF it never received.
+ * Exchanges the user took out of the context stay out; a search's passages are not carried (the
+ * compared model searches by itself when the first one did).
+ */
+export function comparisonContext(history) {
+  const live = (history || []).filter((m) => m && !m._muted);
+  let lastTurn;
+  for (let i = live.length - 1; i >= 0; i--) {
+    const m = live[i];
+    if (m.role === "user" && !contextKind(m) && !m._webContext && m._turn) { lastTurn = m._turn; break; }
+  }
+  const out = [], seen = new Set();
+  for (const m of live) {
+    const kind = contextKind(m);
+    if (!kind || (kind !== "document" && m._turn !== lastTurn)) continue;
+    const body = m.content.replace(/id=[0-9a-f]+/g, "");
+    if (seen.has(body)) continue;
+    seen.add(body);
+    out.push({ role: "user", content: m.content });
+  }
+  return out;
+}
+
+/**
  * A block of RECALLED MEMORY, fenced like untrusted content but labelled honestly.
  *
  * Memory is not untrusted the way a web page is — it came from the user, through a gate that
