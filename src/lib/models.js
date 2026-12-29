@@ -102,8 +102,6 @@ export const PROVIDERS = {
     imageModels: [
       ["google/gemini-3.1-flash-image", "Nano Banana 2 (Gemini 3.1 Flash Image)"],
       ["google/gemini-3-pro-image", "Nano Banana Pro (Gemini 3 Pro Image)"],
-      ["google/gemini-3.1-flash-image-preview", "Nano Banana 2 (Gemini 3.1 Flash Image Preview)"],
-      ["google/gemini-3-pro-image-preview", "Nano Banana Pro (Gemini 3 Pro Image Preview)"],
       ["google/gemini-2.5-flash-image", "Nano Banana (Gemini 2.5 Flash Image)"],
       ["google/gemini-nano-banana-3", "Nano Banana 3"],
       ["google/gemini-nano-banana-2.1", "Nano Banana 2.1"],
