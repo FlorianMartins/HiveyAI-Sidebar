@@ -4,7 +4,7 @@
 // ids this add-on can actually select. Each source carries its OWN freshness, because that is
 // the number people forget to ask for: a leaderboard can be maintained daily and still cover
 // nothing released this year.
-export const BENCHMARK_FETCHED_AT = "2026-12-30";
+export const BENCHMARK_FETCHED_AT = "2027-01-01";
 export const BENCHMARK_SOURCES = {
   "webdev": {
     "label": "LMArena WebDev",
@@ -22,7 +22,7 @@ export const BENCHMARK_SOURCES = {
     "home": "https://github.com/vectara/hallucination-leaderboard",
     "metric": "factual",
     "about": "How often a model invents facts when summarising a document it was given. Lower hallucination is better.",
-    "matched": 58,
+    "matched": 57,
     "total": 120,
     "newestModelCovered": "2026-10-19"
   }
@@ -1031,14 +1031,6 @@ export const BENCHMARK_WEB = {
       "as": "google/gemini-2.5-flash-lite"
     }
   },
-  "microsoft/phi-4": {
-    "vectara": {
-      "hallucination": 3.7,
-      "factual": 96.3,
-      "answerRate": 80.7,
-      "as": "microsoft/Phi-4"
-    }
-  },
   "meta-llama/llama-3.3-70b-instruct": {
     "vectara": {
       "hallucination": 4.1,
@@ -1377,6 +1369,10 @@ export const BENCHMARK_UNMATCHED = [
   },
   {
     "source": "vectara",
+    "model": "microsoft/Phi-4"
+  },
+  {
+    "source": "vectara",
     "model": "snowflake/snowflake-arctic-instruct"
   },
   {
@@ -1510,10 +1506,6 @@ export const BENCHMARK_UNMATCHED = [
   {
     "source": "vectara",
     "model": "CohereLabs/c4ai-aya-expanse-32b"
-  },
-  {
-    "source": "vectara",
-    "model": "openai/gpt-5.1-low-2025-11-13"
   }
 ];
 // The newest catalogue models NO published source covers. This is the gap the live test fills.
@@ -1541,6 +1533,7 @@ export const BENCHMARK_UNCOVERED = [
   "qwen/qwen4-35b-a3b:batch",
   "qwen/qwen4-35b-a3b:tee",
   "recursive/flint-v1.1:free",
+  "z-ai/glm-5.4:tee",
   "amazon/ergo-1.0",
   "amazon/ergo-1.0:batch",
   "amazon/ergo-1.0:tee",
@@ -1556,6 +1549,5 @@ export const BENCHMARK_UNCOVERED = [
   "google/gemini-4-neon:batch",
   "openai/gpt-6.2-astra-pro",
   "openai/gpt-6.2-astra-pro:batch",
-  "openai/gpt-6.2-astra:batch",
-  "openai/gpt-6.2-sol-pro"
+  "openai/gpt-6.2-astra:batch"
 ];
